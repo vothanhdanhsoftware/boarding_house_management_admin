@@ -4,9 +4,9 @@ import { UserOutlined, LockOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import "./LoginPage.scss";
 import { authApi } from "../../api/auth.api";
+import { setToken } from "../../utils/auth";
 
-const { Title, Text, Link } = Typography;
-const { Item: FormItem } = Form;
+const { Title, Text } = Typography;
 
 const LoginPage: React.FC = () => {
   const [form] = Form.useForm<{
@@ -23,7 +23,8 @@ const LoginPage: React.FC = () => {
     const { email, password } = await form.validateFields();
     try {
       const response = await authApi.login({ email, password });
-      localStorage.setItem("token", response.access_token);
+      console.log("response", response);
+      setToken(response.access_token);
       message.success("Đăng nhập thành công");
       navigate("/admin");
     } catch (error) {

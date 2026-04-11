@@ -1,7 +1,8 @@
 import { request } from "../utils/request"
+import type { LoginRequest, LoginResponse } from "../types/auth"
 
 export const authApi = {
-    login: (data: any): Promise<any> =>
+    login: (data: LoginRequest): Promise<LoginResponse> =>
         request({
             url: "/auth/login",
             data,

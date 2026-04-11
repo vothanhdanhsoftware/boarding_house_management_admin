@@ -8,6 +8,7 @@ import StaffPage from "../pages/Staff/StaffPage";
 import Tenants from "../pages/Tenant/TenantPage";
 import LoginPage from "../pages/Login/LoginPage";
 import { NotFoundPage } from "../pages/404/NotFoundPage";
+import { ServicePage } from "../pages/Service/ServicePage";
 
 export interface Route {
   path?: string;
@@ -74,6 +75,25 @@ export const adminRoutes: Route[] = [
     ],
   },
   {
+    path: "services",
+    meta: {
+      title: "Dịch vụ",
+      icon: <HomeOutlined />,
+    },
+    children: [
+      {
+        path: "list",
+        element: <ServicePage />,
+        meta: { title: "Danh sách dịch vụ" },
+      },
+      {
+        path: "create",
+        element: <div>Create Service</div>,
+        meta: { title: "Thêm dịch vụ" },
+      },
+    ],
+  },
+  {
     path: "tenants",
     meta: {
       title: "Khách thuê",
@@ -98,6 +118,7 @@ export const router = createBrowserRouter([
   {
     path: "/admin",
     element: <AdminLayout />,
+    children: adminRoutes,
   },
 
   {

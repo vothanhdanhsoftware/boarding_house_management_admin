@@ -13,6 +13,12 @@ export const serviceApi = {
             method: "get",
         }),
 
+    getServiceById: (id: number): Promise<Service> =>
+        request({
+            url: `/service/${id}`,
+            method: "get",
+        }),
+
     createService: (data: CreateServiceRequest): Promise<Service> =>
         request({
             url: "/service",
@@ -20,16 +26,22 @@ export const serviceApi = {
             data,
         }),
 
-    updateService: (data: UpdateServiceRequest): Promise<Service> =>
+    updateService: (id: number, data: UpdateServiceRequest): Promise<Service> =>
         request({
-            url: `/api/v1/service/${data.id}`,
+            url: `/service/${id}`,
             method: "patch",
             data,
         }),
 
+    updateServiceStatus: (id: number): Promise<Service> =>
+        request({
+            url: `/service/${id}/status`,
+            method: "patch",
+        }),
+
     deleteService: (id: number): Promise<void> =>
         request({
-            url: `/api/v1/service/${id}`,
+            url: `/service/${id}`,
             method: "delete",
         }),
 };

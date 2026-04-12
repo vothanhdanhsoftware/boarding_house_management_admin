@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Table,
   Button,
@@ -20,17 +20,27 @@ import {
   ReloadOutlined,
   EyeOutlined,
   FilterOutlined,
+  PauseOutlined,
+  PlusOutlined,
+  PlayCircleOutlined,
 } from "@ant-design/icons";
 import { serviceApi } from "../../api/service.api";
 import { ServiceType, ServiceUnit } from "../../types/service";
 import type { Service } from "../../types/service";
 import type { ColumnsType } from "antd/es/table";
 import { useDebounce } from "../../hooks/useDebounce";
+import { ServiceModal, type ServiceModalRef } from "./ServiceModal";
+import {
+  ServiceDetailModal,
+  type ServiceDetailModalRef,
+} from "./ServiceModalDetail";
 
 const { Title } = Typography;
 
 export const ServicePage: React.FC = () => {
   const [loading, setLoading] = useState(false);
+  const modalRef = useRef<ServiceModalRef>(null);
+  const detailModalRef = useRef<ServiceDetailModalRef>(null);
   const [data, setData] = useState<Service[]>([]);
   const [filters, setFilters] = useState({
     search: "",
@@ -75,6 +85,36 @@ export const ServicePage: React.FC = () => {
       unit: undefined,
     });
     fetchServices();
+  };
+
+  // Handle update status
+  const handleUpdateStatus = async (id: number) => {
+    try {
+      setLoading(true);
+      await serviceApi.updateServiceStatus(id);
+      message.success("Cập nhật trạng thái thành công");
+      fetchServices();
+    } catch (error) {
+      console.error(error);
+      message.error(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle delete
+  const handleDelete = async (id: number) => {
+    try {
+      setLoading(true);
+      await serviceApi.deleteService(id);
+      message.success("Xóa dịch vụ thành công");
+      fetchServices();
+    } catch (error) {
+      console.error(error);
+      message.error(error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const columns: ColumnsType<Service> = [
@@ -140,26 +180,65 @@ export const ServicePage: React.FC = () => {
       render: (date: string) => new Date(date).toLocaleDateString("vi-VN"),
     },
     {
+      title: "Ngày cập nhật",
+      dataIndex: "updatedAt",
+      key: "updatedAt",
+      render: (date: string) => new Date(date).toLocaleDateString("vi-VN"),
+    },
+    {
       title: "Thao tác",
       key: "action",
-      render: () => (
-        <Space size="middle">
+      render: (_, record: Service) => (
+        <Space size="small">
           <Button
             type="text"
             icon={<EyeOutlined />}
             title="Xem chi tiết"
-            onClick={() => {}}
+            onClick={() => detailModalRef.current?.handleView(record)}
           />
-          <Button
-            type="text"
-            icon={<EditOutlined />}
-            title="Chỉnh sửa"
-            onClick={() => {}}
-          />
+          {record.isActive && (
+            <Button
+              type="text"
+              icon={<EditOutlined />}
+              title="Chỉnh sửa"
+              onClick={() => modalRef.current?.handleUpdate(record)}
+            />
+          )}
+          {!record.isActive && (
+            <Button
+              type="text"
+              icon={<EditOutlined />}
+              title="Chỉnh sửa"
+              disabled
+            />
+          )}
+
+          {record.isActive && (
+            <Button
+              type="text"
+              icon={<PauseOutlined />}
+              title="Ngừng hoạt động"
+              onClick={() => {
+                handleUpdateStatus(record.id);
+              }}
+            />
+          )}
+          {!record.isActive && (
+            <Button
+              type="text"
+              icon={<PlayCircleOutlined />}
+              title="Hoạt động"
+              onClick={() => {
+                handleUpdateStatus(record.id);
+              }}
+            />
+          )}
           <Popconfirm
             title="Xóa dịch vụ"
             description="Bạn có chắc chắn muốn xóa dịch vụ này không?"
-            onConfirm={() => {}}
+            onConfirm={() => {
+              handleDelete(record.id);
+            }}
             okText="Xóa"
             cancelText="Hủy"
             okButtonProps={{ danger: true }}
@@ -250,6 +329,15 @@ export const ServicePage: React.FC = () => {
             >
               Quản lý dịch vụ
             </Title>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => {
+                modalRef.current?.handleCreate();
+              }}
+            >
+              Thêm dịch vụ
+            </Button>
           </div>
         }
       >
@@ -259,8 +347,12 @@ export const ServicePage: React.FC = () => {
           rowKey="id"
           loading={loading}
           pagination={{ pageSize: 10, position: ["bottomCenter"] }}
+          scroll={{ x: "max-content" }}
         />
       </Card>
+
+      <ServiceModal ref={modalRef} onSubmitOk={fetchServices} />
+      <ServiceDetailModal modalRef={detailModalRef} />
     </div>
   );
 };

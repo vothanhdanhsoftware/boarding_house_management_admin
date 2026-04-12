@@ -80,18 +80,7 @@ export const adminRoutes: Route[] = [
       title: "Dịch vụ",
       icon: <HomeOutlined />,
     },
-    children: [
-      {
-        path: "list",
-        element: <ServicePage />,
-        meta: { title: "Danh sách dịch vụ" },
-      },
-      {
-        path: "create",
-        element: <div>Create Service</div>,
-        meta: { title: "Thêm dịch vụ" },
-      },
-    ],
+    element: <ServicePage />,
   },
   {
     path: "tenants",

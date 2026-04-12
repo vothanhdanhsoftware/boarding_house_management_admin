@@ -52,9 +52,12 @@ export interface CreateServiceRequest {
     unit: ServiceUnit;
     unitPrice: number;
     description?: string;
-    isActive?: boolean;
 }
 
-export interface UpdateServiceRequest extends Partial<CreateServiceRequest> {
-    id: number;
+export interface UpdateServiceRequest {
+    name?: string;
+    type?: ServiceType;
+    unit?: ServiceUnit;
+    unitPrice?: number;
+    description?: string;
 }

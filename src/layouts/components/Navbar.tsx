@@ -8,7 +8,6 @@ import {
   SunOutlined,
   UserOutlined,
   LogoutOutlined,
-  SettingOutlined,
 } from "@ant-design/icons";
 import {
   Breadcrumb,
@@ -41,12 +40,22 @@ export default function Navbar({
   const { token } = antdTheme.useToken();
 
   const breadcrumbs = useMemo(() => {
-    const adminRoute = adminRoutes.find((r) => r.path === location.pathname);
-    if (!adminRoute) return [];
-    if (adminRoute.breadcrumb) {
-      return adminRoute.breadcrumb.split("/");
-    }
-    return adminRoute.meta?.title ? [adminRoute.meta.title] : [];
+    const paths = location.pathname.split("/").filter(Boolean);
+    // Remove 'admin' from paths for easier matching
+    const relativePaths = paths.filter((p) => p !== "admin");
+
+    const labels: string[] = [];
+    let currentRoutes = adminRoutes;
+
+    relativePaths.forEach((p) => {
+      const match = currentRoutes.find((r) => r.path === p);
+      if (match) {
+        if (match.meta?.title) labels.push(match.meta.title);
+        if (match.children) currentRoutes = match.children;
+      }
+    });
+
+    return labels.length > 0 ? labels : ["Dashboard"];
   }, [location.pathname]);
 
   const langMenu = {
@@ -58,9 +67,12 @@ export default function Navbar({
 
   const userMenu = {
     items: [
-      { key: "profile", label: "Thông tin cá nhân", icon: <UserOutlined /> },
-      { key: "settings", label: "Cài đặt", icon: <SettingOutlined /> },
-      { type: "divider" as const },
+      {
+        key: "profile",
+        label: "Thông tin cá nhân",
+        icon: <UserOutlined />,
+        onClick: () => navigate("/admin/profile"),
+      },
       {
         key: "logout",
         label: "Đăng xuất",

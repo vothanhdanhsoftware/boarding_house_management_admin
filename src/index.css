@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
   font: 14px var(--sans);

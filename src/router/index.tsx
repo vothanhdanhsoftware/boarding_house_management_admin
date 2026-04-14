@@ -1,14 +1,24 @@
 import { Navigate, createBrowserRouter } from "react-router-dom";
-import { HomeOutlined, UserOutlined } from "@ant-design/icons";
-import { DashboardOutlined } from "@ant-design/icons";
+import {
+  BarChartOutlined,
+  FileDoneOutlined,
+  HistoryOutlined,
+  HomeOutlined,
+  MessageOutlined,
+  ProductOutlined,
+  SettingOutlined,
+  ToolOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
 import Dashboard from "../pages/Dashboard/DashboardPage";
 import AdminLayout from "../layouts/AdminLayout";
-import Rooms from "../pages/Room/RoomPage";
+import { RoomPage } from "../pages/Room/RoomPage";
 import StaffPage from "../pages/Staff/StaffPage";
-import Tenants from "../pages/Tenant/TenantPage";
 import LoginPage from "../pages/Login/LoginPage";
 import { NotFoundPage } from "../pages/404/NotFoundPage";
 import { ServicePage } from "../pages/Service/ServicePage";
+import TenantPage from "../pages/Tenant/TenantPage";
+import ProfilePage from "../pages/Profile/ProfilePage";
 
 export interface Route {
   path?: string;
@@ -33,7 +43,7 @@ export const adminRoutes: Route[] = [
     element: <Dashboard />,
     meta: {
       title: "Dashboard",
-      icon: <DashboardOutlined />,
+      icon: <BarChartOutlined />,
     },
   },
   {
@@ -64,7 +74,7 @@ export const adminRoutes: Route[] = [
     children: [
       {
         path: "list",
-        element: <Rooms />,
+        element: <RoomPage />,
         meta: { title: "Danh sách phòng" },
       },
       {
@@ -78,7 +88,7 @@ export const adminRoutes: Route[] = [
     path: "services",
     meta: {
       title: "Dịch vụ",
-      icon: <HomeOutlined />,
+      icon: <ProductOutlined />,
     },
     element: <ServicePage />,
   },
@@ -88,18 +98,52 @@ export const adminRoutes: Route[] = [
       title: "Khách thuê",
       icon: <UserOutlined />,
     },
-    children: [
-      {
-        path: "list",
-        element: <Tenants />,
-        meta: { title: "Danh sách khách thuê" },
-      },
-      {
-        path: "create",
-        element: <div>Create Tenant</div>,
-        meta: { title: "Thêm khách thuê" },
-      },
-    ],
+    element: <TenantPage />,
+  },
+  {
+    path: "contracts",
+    meta: {
+      title: "Hợp đồng",
+      icon: <FileDoneOutlined />,
+    },
+    element: <TenantPage />,
+  },
+  {
+    path: "chat",
+    meta: {
+      title: "Chat",
+      icon: <MessageOutlined />,
+    },
+  },
+  {
+    path: "cash-report",
+    meta: {
+      title: "Báo cáo sự cố",
+      icon: <ToolOutlined />,
+    },
+  },
+  {
+    path: "activity-history",
+    meta: {
+      title: "Lịch sử hoạt động",
+      icon: <HistoryOutlined />,
+    },
+  },
+  {
+    path: "settings",
+    meta: {
+      title: "Cài đặt chung",
+      icon: <SettingOutlined />,
+    },
+  },
+  {
+    path: "profile",
+    element: <ProfilePage />,
+    meta: {
+      title: "Thông tin cá nhân",
+      icon: <UserOutlined />,
+    },
+    hidden: true,
   },
 ];
 

@@ -27,13 +27,6 @@ export const ServiceStatus = {
 
 export type ServiceStatus = (typeof ServiceStatus)[keyof typeof ServiceStatus];
 
-export interface PaginatedResponse<T> {
-    data: T[];
-    total: number;
-    page: number;
-    limit: number;
-}
-
 export interface Service {
     id: number;
     name: string;

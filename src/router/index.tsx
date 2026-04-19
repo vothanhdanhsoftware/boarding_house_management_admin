@@ -19,6 +19,7 @@ import { NotFoundPage } from "../pages/404/NotFoundPage";
 import { ServicePage } from "../pages/Service/ServicePage";
 import TenantPage from "../pages/Tenant/TenantPage";
 import ProfilePage from "../pages/Profile/ProfilePage";
+import { UserPage } from "../pages/User/UserPage";
 
 export interface Route {
   path?: string;
@@ -47,7 +48,15 @@ export const adminRoutes: Route[] = [
     },
   },
   {
-    path: "staff",
+    path: "users",
+    element: <UserPage />,
+    meta: {
+      title: "Người dùng",
+      icon: <UserOutlined />,
+    },
+  },
+  {
+    path: "staffs",
     meta: {
       title: "Nhân viên",
       icon: <UserOutlined />,
@@ -64,6 +73,14 @@ export const adminRoutes: Route[] = [
         meta: { title: "Thêm nhân viên" },
       },
     ],
+  },
+  {
+    path: "tenants",
+    meta: {
+      title: "Khách thuê",
+      icon: <UserOutlined />,
+    },
+    element: <TenantPage />,
   },
   {
     path: "rooms",
@@ -91,14 +108,6 @@ export const adminRoutes: Route[] = [
       icon: <ProductOutlined />,
     },
     element: <ServicePage />,
-  },
-  {
-    path: "tenants",
-    meta: {
-      title: "Khách thuê",
-      icon: <UserOutlined />,
-    },
-    element: <TenantPage />,
   },
   {
     path: "contracts",

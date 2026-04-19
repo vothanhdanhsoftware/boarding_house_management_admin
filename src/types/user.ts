@@ -1,0 +1,48 @@
+export const RoleType = {
+    SUPER_ADMIN: "SUPER_ADMIN",
+    ADMIN: "ADMIN",
+    STAFF: "STAFF",
+    TENANT: "TENANT",
+} as const;
+
+export type RoleType = (typeof RoleType)[keyof typeof RoleType];
+
+export const UserStatus = {
+    ACTIVE: true,
+    INACTIVE: false,
+} as const;
+
+export const UserStatusLabel = {
+    ACTIVE: "Hoạt động",
+    INACTIVE: "Ngừng hoạt động",
+} as const;
+
+export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus];
+
+export interface User {
+    id: number;
+    email: string;
+    phone: string;
+    username: string;
+    profile: Profile;
+    avatarUrl: string;
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+    userRoles: UserRole[];
+}
+
+export interface Profile {
+    lastName: string;
+    firstName: string;
+}
+
+export interface UserRole {
+    id: number;
+    role: {
+        name: string;
+        description: {
+            label: string;
+        }
+    }
+}

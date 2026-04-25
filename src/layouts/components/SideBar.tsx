@@ -16,9 +16,10 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
           padding: 16,
           textAlign: "center",
           fontWeight: "bold",
+          cursor: "pointer",
         }}
       >
-        ADMIN
+        <Link to="/admin">ADMIN</Link>
       </div>
 
       <Menu theme="dark" mode="inline" selectedKeys={[location.pathname]}>

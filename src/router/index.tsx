@@ -7,19 +7,20 @@ import {
   MessageOutlined,
   ProductOutlined,
   SettingOutlined,
+  TeamOutlined,
   ToolOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import Dashboard from "../pages/Dashboard/DashboardPage";
 import AdminLayout from "../layouts/AdminLayout";
 import { RoomPage } from "../pages/Room/RoomPage";
-import StaffPage from "../pages/Staff/StaffPage";
 import LoginPage from "../pages/Login/LoginPage";
 import { NotFoundPage } from "../pages/404/NotFoundPage";
 import { ServicePage } from "../pages/Service/ServicePage";
 import TenantPage from "../pages/Tenant/TenantPage";
 import ProfilePage from "../pages/Profile/ProfilePage";
 import { UserPage } from "../pages/User/UserPage";
+import { StaffPage } from "../pages/Staff/StaffPage";
 
 export interface Route {
   path?: string;
@@ -59,20 +60,9 @@ export const adminRoutes: Route[] = [
     path: "staffs",
     meta: {
       title: "Nhân viên",
-      icon: <UserOutlined />,
+      icon: <TeamOutlined />,
     },
-    children: [
-      {
-        path: "list",
-        element: <StaffPage />,
-        meta: { title: "Danh sách nhân viên" },
-      },
-      {
-        path: "create",
-        element: <div>Create Staff</div>,
-        meta: { title: "Thêm nhân viên" },
-      },
-    ],
+    element: <StaffPage />,
   },
   {
     path: "tenants",
@@ -95,9 +85,9 @@ export const adminRoutes: Route[] = [
         meta: { title: "Danh sách phòng" },
       },
       {
-        path: "create",
-        element: <div>Create Room</div>,
-        meta: { title: "Thêm phòng" },
+        path: "service",
+        element: <div>Dịch vụ phòng</div>,
+        meta: { title: "Dịch vụ phòng" },
       },
     ],
   },

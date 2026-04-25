@@ -1,6 +1,6 @@
 export const RoleType = {
     SUPER_ADMIN: "SUPER_ADMIN",
-    ADMIN: "ADMIN",
+    MANAGER: "MANAGER",
     STAFF: "STAFF",
     TENANT: "TENANT",
 } as const;
@@ -45,4 +45,12 @@ export interface UserRole {
             label: string;
         }
     }
+}
+
+export interface GetUsersQuery {
+    page: number;
+    limit: number;
+    search?: string;
+    isActive?: boolean;
+    roleName?: string;
 }

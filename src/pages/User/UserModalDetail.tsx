@@ -3,7 +3,7 @@ import { CloseOutlined, UserOutlined } from "@ant-design/icons";
 import { useImperativeHandle, useState } from "react";
 import { userApi } from "../../api/user.api";
 import type { User, UserRole } from "../../types/user";
-import { ROLE_COLOR_MAP } from "../../constants";
+import { RoleColorMap } from "../../constants";
 
 export type UserDetailModalRef = {
   handleView: (user: User) => void;
@@ -121,7 +121,7 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
           <Descriptions.Item label="Vai trò" span={2}>
             <div style={{ display: "flex", gap: 8 }}>
               {data?.userRoles?.map((ur: UserRole) => (
-                <Tag key={ur.id} color={ROLE_COLOR_MAP[ur.role.name]}>
+                <Tag key={ur.id} color={RoleColorMap[ur.role.name]}>
                   {ur.role.description?.label}
                 </Tag>
               ))}

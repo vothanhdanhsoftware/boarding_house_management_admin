@@ -28,9 +28,9 @@ import {
   Tag,
   Typography,
 } from "antd";
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { userApi } from "../../api/user.api";
-import { ROLE_COLOR_MAP } from "../../constants";
+import { RoleColorMap } from "../../constants";
 import { UserDetailModal, type UserDetailModalRef } from "./UserModalDetail";
 
 const { Title } = Typography;
@@ -44,13 +44,34 @@ export const UserPage: React.FC = () => {
     isActive: undefined as boolean | undefined,
   });
 
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 10,
+    total: 0,
+  });
+
   const detailModalRef = useRef<UserDetailModalRef>(null);
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (
+    page = pagination.current,
+    limit = pagination.pageSize,
+  ) => {
     setLoading(true);
     try {
-      const res = await userApi.getUsers();
+      const res = await userApi.getUsers({
+        page,
+        limit,
+        search: filters.search,
+        isActive: filters.isActive,
+        roleName: filters.roleName,
+      });
       setData(res.data);
+      setPagination((prev) => ({
+        ...prev,
+        current: res.page,
+        total: res.total,
+        pageSize: res.limit,
+      }));
     } catch (error) {
       console.error(error);
     } finally {
@@ -59,25 +80,8 @@ export const UserPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  // Lọc data
-  const filteredData = useMemo(() => {
-    return data.filter((user) => {
-      const search = filters.search.toLowerCase();
-      const searchMatch =
-        user.username.toLowerCase().includes(search) ||
-        (user.phone?.toLowerCase().includes(search) ?? false) ||
-        (user.email?.toLowerCase().includes(search) ?? false);
-      const roleMatch =
-        !filters.roleName ||
-        user.userRoles?.some((ur) => ur.role.name === filters.roleName);
-      const isActiveMatch =
-        filters.isActive === undefined || user.isActive === filters.isActive;
-      return searchMatch && roleMatch && isActiveMatch;
-    });
-  }, [data, filters]);
+    fetchUsers(1);
+  }, [filters.search, filters.roleName, filters.isActive]);
 
   // Reset filter
   const handleResetFilters = () => {
@@ -128,7 +132,7 @@ export const UserPage: React.FC = () => {
       dataIndex: "userRoles",
       key: "userRoles",
       render: (userRoles: UserRole[]) => (
-        <Tag color={ROLE_COLOR_MAP[userRoles?.[0]?.role?.name]}>
+        <Tag color={RoleColorMap[userRoles?.[0]?.role?.name]}>
           {userRoles?.[0]?.role?.description?.label}
         </Tag>
       ),
@@ -266,7 +270,7 @@ export const UserPage: React.FC = () => {
                 type="primary"
                 onClick={() => {}}
               >
-                Lọc ({filteredData.length})
+                Lọc ({data.length})
               </Button>
               <Button icon={<ReloadOutlined />} onClick={handleResetFilters}>
                 Reset
@@ -301,10 +305,20 @@ export const UserPage: React.FC = () => {
       >
         <Table
           columns={columns}
-          dataSource={filteredData}
+          dataSource={data}
           rowKey="id"
           loading={loading}
-          pagination={{ pageSize: 10, position: ["bottomCenter"] }}
+          pagination={{
+            pageSize: pagination.pageSize,
+            current: pagination.current,
+            total: pagination.total,
+            onChange: (page, pageSize) => {
+              fetchUsers(page, pageSize);
+            },
+            showSizeChanger: true,
+            pageSizeOptions: ["10", "20", "50", "100"],
+            position: ["bottomCenter"],
+          }}
           scroll={{ x: "max-content" }}
         />
       </Card>

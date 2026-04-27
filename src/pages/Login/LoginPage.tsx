@@ -70,7 +70,7 @@ const LoginPage: React.FC = () => {
             <h1 className="text-5xl lg:text-7xl font-bold leading-tight">
               Quản lý <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
-                Nhà trọ A RIỀNG
+                Nhà trọ <br />A RIỀNG
               </span>
             </h1>
             <p className="text-lg text-white/70 max-w-md">

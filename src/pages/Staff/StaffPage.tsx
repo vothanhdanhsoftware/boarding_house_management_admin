@@ -7,6 +7,7 @@ import {
   FilterOutlined,
   ReloadOutlined,
   PlusOutlined,
+  DownloadOutlined,
 } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import {
@@ -38,8 +39,12 @@ import { StaffDetailModal, type StaffDetailModalRef } from "./StaffModalDetail";
 import { StaffEditModal, type StaffEditModalRef } from "./StaffEditModal";
 import { formatDate, formatDateTime } from "../../utils/dataFormat";
 import { useDebounce } from "../../hooks/useDebounce";
+// import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
+import { saveAs } from "file-saver";
 
 const { Title } = Typography;
+const { RangePicker } = DatePicker;
 
 export const StaffPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
@@ -53,6 +58,7 @@ export const StaffPage: React.FC = () => {
     position: "",
     startDate: null,
     endDate: null,
+    createdAt: null,
   });
   const debounceSearch = useDebounce(filters.search, 500);
   const [pagination, setPagination] = useState({
@@ -60,6 +66,7 @@ export const StaffPage: React.FC = () => {
     pageSize: 10,
     total: 0,
   });
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
   const fetchStaffs = async (
     page = pagination.current,
@@ -67,6 +74,11 @@ export const StaffPage: React.FC = () => {
   ) => {
     setLoading(true);
     try {
+      let createdAt = undefined;
+      if (filters.createdAt) {
+        createdAt = `${filters.createdAt[0].toISOString()}to${filters.createdAt[1].toISOString()}`;
+      }
+
       const res = await staffApi.getStaff({
         page,
         limit,
@@ -75,6 +87,7 @@ export const StaffPage: React.FC = () => {
         position: filters.position || undefined,
         startDate: filters.startDate?.toISOString() || undefined,
         endDate: filters.endDate?.toISOString() || undefined,
+        createdAt: createdAt || undefined,
       });
       setData(res.data);
       setPagination((prev) => ({
@@ -98,6 +111,7 @@ export const StaffPage: React.FC = () => {
     filters.position,
     filters.startDate,
     filters.endDate,
+    filters.createdAt,
   ]);
 
   // Reset filter
@@ -108,6 +122,7 @@ export const StaffPage: React.FC = () => {
       position: "",
       startDate: null,
       endDate: null,
+      createdAt: null,
     });
   };
 
@@ -123,13 +138,98 @@ export const StaffPage: React.FC = () => {
     }
   };
 
+  // Handle export excel
+  const handleExportExcel = async () => {
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet("Staff");
+
+    // Title
+    worksheet.mergeCells("A1:H1");
+    const title = worksheet.getCell("A1");
+    title.value = `DANH SÁCH NHÂN VIÊN ${formatDate(new Date().toISOString())}`;
+    // Nhà trọ A Riềng
+    worksheet.mergeCells("A2:H2");
+    const subtitle = worksheet.getCell("A2");
+    subtitle.value = "Nhà trọ A Riềng";
+    subtitle.font = { size: 16, bold: true };
+    subtitle.alignment = { vertical: "middle", horizontal: "center" };
+    title.font = { size: 16, bold: true };
+    title.alignment = { vertical: "middle", horizontal: "center" };
+
+    // Header
+    const headerRow = worksheet.addRow([
+      "STT",
+      "Tên nhân viên",
+      "CCCD",
+      "Số điện thoại",
+      "Ngày sinh",
+      "Giới tính",
+      "Địa chỉ",
+      "Chức vụ",
+      "Ngày bắt đầu làm",
+      "Ngày kết thúc làm",
+      "Trạng thái",
+      "Ghi chú",
+      "Ngày tạo",
+      "Ngày cập nhật",
+    ]);
+
+    headerRow.eachCell((cell) => {
+      cell.font = { bold: true, color: { argb: "FFFFFF" } };
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "1890FF" },
+      };
+      cell.alignment = { horizontal: "center" };
+      cell.border = {
+        top: { style: "thin" },
+        bottom: { style: "thin" },
+        left: { style: "thin" },
+        right: { style: "thin" },
+      };
+    });
+
+    data.forEach((item, index) => {
+      worksheet.addRow([
+        index + 1,
+        item.fullName,
+        item.idNumber,
+        item.phone,
+        formatDate(item.dateOfBirth),
+        item.gender,
+        item.address,
+        item.position,
+        formatDate(item.startDate),
+        formatDate(item.endDate),
+        item.status,
+        item.note,
+        formatDateTime(item.createdAt),
+        formatDateTime(item.updatedAt),
+      ]);
+    });
+
+    worksheet.columns.forEach((col) => {
+      col.width = 20;
+    });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    saveAs(
+      new Blob([buffer]),
+      `Danh sách nhân viên_${formatDate(new Date().toISOString())}.xlsx`,
+    );
+  };
+
   const columns: ColumnsType<Staff> = [
     {
       title: "STT",
       dataIndex: "stt",
       key: "stt",
       fixed: "left",
-      render: (text, record, index) => <strong>{`#${index + 1}`}</strong>,
+      render: (text, record, index) =>
+        pagination.current === 1
+          ? `${index + 1}`
+          : `${(pagination.current - 1) * pagination.pageSize + index + 1}`,
     },
     {
       title: "Tên nhân viên",
@@ -220,6 +320,7 @@ export const StaffPage: React.FC = () => {
       fixed: "right",
       render: (_, record: Staff) => (
         <Space size="small">
+          {/*Xem chi tiết*/}
           <Button
             type="text"
             icon={<EyeOutlined />}
@@ -228,6 +329,7 @@ export const StaffPage: React.FC = () => {
               detailModalRef.current?.handleView(record);
             }}
           />
+          {/* Chỉnh sửa */}
           {record.status && (
             <Button
               type="text"
@@ -246,7 +348,7 @@ export const StaffPage: React.FC = () => {
               disabled
             />
           )}
-
+          {/* Ngừng hoạt động */}
           {record.status === StaffStatus.ACTIVE && (
             <>
               <Popconfirm
@@ -279,6 +381,7 @@ export const StaffPage: React.FC = () => {
               </Popconfirm>
             </>
           )}
+          {/* Hoạt động */}
           {record.status === StaffStatus.INACTIVE && (
             <>
               <Popconfirm
@@ -311,6 +414,7 @@ export const StaffPage: React.FC = () => {
               </Popconfirm>
             </>
           )}
+          {/* Nghỉ việc */}
           {record.status === StaffStatus.RESIGNED && (
             <Button
               type="text"
@@ -319,7 +423,7 @@ export const StaffPage: React.FC = () => {
               title="Đã nghỉ việc"
             />
           )}
-
+          {/* Xóa */}
           <Popconfirm
             title="Bạn có chắc chắn muốn xóa nhân viên này?"
             onConfirm={() =>
@@ -338,81 +442,123 @@ export const StaffPage: React.FC = () => {
   return (
     <div className="staff-page">
       {/* Bộ lọc */}
-      <Card className="mb-4">
-        <Row gutter={16} align="middle">
-          <Col xs={24} sm={12} md={8} lg={8}>
+      <Card className="mb-4 shadow-sm border-0 rounded-2xl">
+        <Row gutter={[16, 16]} align="bottom">
+          <Col xs={24} sm={12} md={8} lg={10}>
+            <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+              Tìm kiếm
+            </p>
             <Input
-              placeholder="Tìm kiếm tên, CCCD, số điện thoại"
+              placeholder="Tìm kiếm tên, CCCD, số điện thoại..."
               value={filters.search}
+              className="w-full h-12 rounded-2xl border-slate-100 shadow-sm"
               onChange={(e) =>
                 setFilters({ ...filters, search: e.target.value })
               }
               allowClear
+              prefix={<FilterOutlined className="text-slate-400" />}
             />
           </Col>
-          <Col xs={24} sm={12} md={8} lg={4}>
-            <Select
-              style={{ width: "100%" }}
-              placeholder="Chọn chức vụ"
-              value={filters.position || undefined}
-              onChange={(val) => setFilters({ ...filters, position: val })}
-              allowClear
-            >
-              {Object.entries(StaffPositionLabel).map(([key, value]) => (
-                <Select.Option key={key} value={key}>
-                  {value}
-                </Select.Option>
-              ))}
-            </Select>
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={4}>
-            <Select
-              style={{ width: "100%" }}
-              placeholder="Chọn trạng thái"
-              value={filters.status || undefined}
-              onChange={(val) => setFilters({ ...filters, status: val })}
-              allowClear
-            >
-              {Object.entries(StaffStatusLabel).map(([key, value]) => (
-                <Select.Option key={key} value={key}>
-                  {value}
-                </Select.Option>
-              ))}
-            </Select>
-          </Col>
-          {/* Lọc ngày bắt đầu & ngày kết thúc */}
-          <Col xs={24} sm={12} md={8} lg={4}>
-            <DatePicker
-              style={{ width: "100%" }}
-              placeholder="Chọn ngày bắt đầu"
-              value={filters.startDate || undefined}
-              onChange={(val) => setFilters({ ...filters, startDate: val })}
-              allowClear
-            />
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={4}>
-            <DatePicker
-              style={{ width: "100%" }}
-              placeholder="Chọn ngày kết thúc"
-              value={filters.endDate || undefined}
-              onChange={(val) => setFilters({ ...filters, endDate: val })}
-              allowClear
-            />
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={4} className="mt-4">
-            <Space>
+          <Col xs={24} sm={12} md={8} lg={14}>
+            <Space size="middle" className="h-12 flex items-end">
               <Button
+                type={showAdvancedFilters ? "primary" : "default"}
                 icon={<FilterOutlined />}
-                onClick={() => fetchStaffs()}
-                type="primary"
+                onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
               >
-                Lọc ({data.length})
+                Bộ lọc nâng cao
               </Button>
-              <Button icon={<ReloadOutlined />} onClick={handleResetFilters}>
-                Reset
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={handleResetFilters}
+                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
+              >
+                Làm mới
               </Button>
             </Space>
           </Col>
+
+          {showAdvancedFilters && (
+            <>
+              <Col xs={24} sm={12} md={8} lg={6}>
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                  Chức vụ
+                </p>
+                <Select
+                  style={{ width: "100%" }}
+                  className="w-full h-12 rounded-2xl border-slate-100"
+                  placeholder="Chọn chức vụ"
+                  value={filters.position || undefined}
+                  onChange={(val) => setFilters({ ...filters, position: val })}
+                  allowClear
+                >
+                  {Object.entries(StaffPositionLabel).map(([key, value]) => (
+                    <Select.Option key={key} value={key}>
+                      {value}
+                    </Select.Option>
+                  ))}
+                </Select>
+              </Col>
+              <Col xs={24} sm={12} md={8} lg={6}>
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                  Trạng thái
+                </p>
+                <Select
+                  style={{ width: "100%" }}
+                  className="w-full h-12 rounded-2xl border-slate-100"
+                  placeholder="Chọn trạng thái"
+                  value={filters.status || undefined}
+                  onChange={(val) => setFilters({ ...filters, status: val })}
+                  allowClear
+                >
+                  {Object.entries(StaffStatusLabel).map(([key, value]) => (
+                    <Select.Option key={key} value={key}>
+                      {value}
+                    </Select.Option>
+                  ))}
+                </Select>
+              </Col>
+              <Col xs={24} sm={12} md={8} lg={6}>
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                  Ngày bắt đầu làm việc
+                </p>
+                <DatePicker
+                  style={{ width: "100%" }}
+                  className="w-full h-12 rounded-2xl border-slate-100"
+                  placeholder="Chọn ngày bắt đầu"
+                  value={filters.startDate || undefined}
+                  onChange={(val) => setFilters({ ...filters, startDate: val })}
+                  allowClear
+                />
+              </Col>
+              <Col xs={24} sm={12} md={8} lg={6}>
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                  Ngày kết thúc làm việc
+                </p>
+                <DatePicker
+                  style={{ width: "100%" }}
+                  className="w-full h-12 rounded-2xl border-slate-100"
+                  placeholder="Chọn ngày kết thúc"
+                  value={filters.endDate || undefined}
+                  onChange={(val) => setFilters({ ...filters, endDate: val })}
+                  allowClear
+                />
+              </Col>
+              <Col xs={24} sm={12} md={8} lg={8}>
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                  Thời gian tạo
+                </p>
+                <RangePicker
+                  style={{ width: "100%" }}
+                  className="w-full h-12 rounded-2xl border-slate-100"
+                  placeholder={["Từ ngày", "Đến ngày"]}
+                  value={filters.createdAt}
+                  onChange={(val) => setFilters({ ...filters, createdAt: val })}
+                />
+              </Col>
+            </>
+          )}
         </Row>
       </Card>
 
@@ -423,7 +569,7 @@ export const StaffPage: React.FC = () => {
             style={{
               display: "flex",
               justifyContent: "space-between",
-              alignItems: "center",
+              alignItems: "right",
             }}
           >
             <Title
@@ -434,18 +580,31 @@ export const StaffPage: React.FC = () => {
                 fontStyle: "italic",
               }}
             >
-              Quản lý nhân viên
+              Danh sách nhân viên
             </Title>
 
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                createModalRef.current?.handleOpen();
-              }}
-            >
-              Thêm nhân viên
-            </Button>
+            {/* Xuất file excel */}
+            <Space>
+              <Button
+                type="primary"
+                icon={<DownloadOutlined />}
+                onClick={() => {
+                  handleExportExcel();
+                }}
+              >
+                Xuất file excel
+              </Button>
+
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  createModalRef.current?.handleOpen();
+                }}
+              >
+                Thêm nhân viên
+              </Button>
+            </Space>
           </div>
         }
       >
@@ -465,6 +624,13 @@ export const StaffPage: React.FC = () => {
             position: ["bottomCenter"],
             showSizeChanger: true,
             pageSizeOptions: ["10", "20", "50", "100"],
+            showTotal: (total, range) => {
+              return (
+                <span>
+                  {range[0]} - {range[1]} trên {total} nhân viên
+                </span>
+              );
+            },
           }}
           scroll={{ x: "max-content" }}
         />

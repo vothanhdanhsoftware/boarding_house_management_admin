@@ -60,7 +60,6 @@ export type StaffPositionLabel = (typeof StaffPositionLabel)[keyof typeof StaffP
 
 export interface CreateStaffRequest {
     username: string;
-    password: string;
     fullName: string;
     phone: string;
     position: string;
@@ -89,4 +88,5 @@ export interface GetStaffParams {
     position?: string;
     startDate?: Date;
     endDate?: Date;
+    createdAt?: Date;
 }

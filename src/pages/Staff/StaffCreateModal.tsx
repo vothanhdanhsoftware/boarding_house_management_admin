@@ -3,7 +3,6 @@ import {
   UserAddOutlined,
   CloseOutlined,
   MailOutlined,
-  LockOutlined,
   UserOutlined,
   PhoneOutlined,
   SolutionOutlined,
@@ -163,7 +162,6 @@ export const StaffCreateModal = forwardRef<
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
-      console.log(values);
       setLoading(true);
       await staffApi.createStaff(values);
       message.success("Tạo nhân viên mới thành công");
@@ -268,23 +266,6 @@ export const StaffCreateModal = forwardRef<
               <Input
                 prefix={<MailOutlined style={{ color: "#bfbfbf" }} />}
                 placeholder="example@mail.com"
-                className={styles.input}
-              />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              name="password"
-              label="Mật khẩu"
-              className={styles.formItem}
-              rules={[
-                { required: true, message: "Vui lòng nhập mật khẩu" },
-                { min: 6, message: "Mật khẩu phải ít nhất 6 ký tự" },
-              ]}
-            >
-              <Input.Password
-                prefix={<LockOutlined style={{ color: "#bfbfbf" }} />}
-                placeholder="••••••••"
                 className={styles.input}
               />
             </Form.Item>

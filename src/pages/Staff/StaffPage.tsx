@@ -98,6 +98,19 @@ export const StaffPage: React.FC = () => {
       }));
     } catch (error) {
       console.error(error);
+
+      const errResponse = error?.response?.data;
+
+      if (Array.isArray(errResponse?.message)) {
+        const fieldErrors = errResponse?.message.map((err) => ({
+          name: err.property,
+          errors: err.message,
+        }));
+
+        editModalRef.current?.setFields(fieldErrors);
+      } else {
+        message.error(errResponse?.message || "Có lỗi xảy ra");
+      }
     } finally {
       setLoading(false);
     }

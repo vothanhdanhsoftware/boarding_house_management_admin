@@ -9,6 +9,7 @@ import {
   Row,
   Select,
 } from "antd";
+import type { FormInstance } from "antd";
 import {
   EditOutlined,
   CloseOutlined,
@@ -22,6 +23,7 @@ import {
 import { useImperativeHandle, useState, forwardRef } from "react";
 import { staffApi } from "../../api/staff.api";
 import { createStyles } from "antd-style";
+import { handleRequestError } from "../../utils/handleRequestError";
 import {
   StaffPosition,
   StaffPositionLabel,
@@ -142,6 +144,7 @@ const useStyles = createStyles(() => ({
 
 export interface StaffEditModalRef {
   handleEdit: (staff: Staff) => void;
+  setFields: (fields: Parameters<FormInstance["setFields"]>[0]) => void;
 }
 
 interface StaffEditModalProps {
@@ -163,11 +166,16 @@ export const StaffEditModal = forwardRef<
       setCurrentId(staff.id);
       form.setFieldsValue({
         ...staff,
+        username: staff.user?.username,
+        email: staff.user?.email,
         dateOfBirth: staff.dateOfBirth ? dayjs(staff.dateOfBirth) : null,
         startDate: staff.startDate ? dayjs(staff.startDate) : null,
         endDate: staff.endDate ? dayjs(staff.endDate) : null,
       });
       setVisible(true);
+    },
+    setFields: (fields: Parameters<FormInstance["setFields"]>[0]) => {
+      form.setFields(fields);
     },
   }));
 
@@ -186,11 +194,9 @@ export const StaffEditModal = forwardRef<
         handleClose();
         onSuccess();
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error(error);
-      if (error.name !== "ValidationError") {
-        message.error(error.message || "Có lỗi xảy ra khi cập nhật");
-      }
+      handleRequestError(error, form);
     } finally {
       setLoading(false);
     }

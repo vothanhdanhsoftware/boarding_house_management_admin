@@ -10,7 +10,8 @@ import {
 import { useImperativeHandle, useState, forwardRef } from "react";
 import { staffApi } from "../../api/staff.api";
 import { createStyles } from "antd-style";
-import { StaffPosition, StaffPositionLabel } from "../../types/staff";
+import { StaffPositionLabel } from "../../types/staff";
+import { handleRequestError } from "../../utils/handleRequestError";
 
 const useStyles = createStyles(() => ({
   modal: {
@@ -156,7 +157,6 @@ export const StaffCreateModal = forwardRef<
 
   const handleClose = () => {
     setVisible(false);
-    form.resetFields();
   };
 
   const handleSubmit = async () => {
@@ -169,9 +169,7 @@ export const StaffCreateModal = forwardRef<
       onSuccess();
     } catch (error) {
       console.error(error);
-      if (error.name !== "ValidationError") {
-        message.error(error.message || "Có lỗi xảy ra khi tạo nhân viên");
-      }
+      handleRequestError(error, form);
     } finally {
       setLoading(false);
     }
@@ -205,7 +203,7 @@ export const StaffCreateModal = forwardRef<
         </Button>,
       ]}
     >
-      <Form layout="vertical" form={form} initialValues={{ position: "STAFF" }}>
+      <Form layout="vertical" form={form}>
         <div className={styles.infoAlert}>
           <div
             style={{
@@ -228,7 +226,7 @@ export const StaffCreateModal = forwardRef<
               name="fullName"
               label="Họ và tên"
               className={styles.formItem}
-              rules={[{ required: true, message: "Vui lòng nhập họ tên" }]}
+              rules={[{ required: true, message: "Vui lòng nhập họ và tên" }]}
             >
               <Input
                 prefix={<UserOutlined style={{ color: "#bfbfbf" }} />}
@@ -259,8 +257,7 @@ export const StaffCreateModal = forwardRef<
               label="Địa chỉ Email"
               className={styles.formItem}
               rules={[
-                { required: true, message: "Vui lòng nhập email" },
-                { type: "email", message: "Email không hợp lệ" },
+                { required: true, message: "Vui lòng nhập địa chỉ email" },
               ]}
             >
               <Input
@@ -296,10 +293,12 @@ export const StaffCreateModal = forwardRef<
               <Select
                 placeholder="Chọn chức vụ"
                 className={styles.select}
-                options={Object.values(StaffPosition).map((position) => ({
-                  value: position,
-                  label: StaffPositionLabel[position],
-                }))}
+                options={Object.entries(StaffPositionLabel).map(
+                  ([value, label]) => ({
+                    value,
+                    label,
+                  }),
+                )}
               />
             </Form.Item>
           </Col>

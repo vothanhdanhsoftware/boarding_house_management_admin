@@ -21,6 +21,9 @@ import TenantPage from "../pages/Tenant/TenantPage";
 import ProfilePage from "../pages/Profile/ProfilePage";
 import { UserPage } from "../pages/User/UserPage";
 import { StaffPage } from "../pages/Staff/StaffPage";
+import { ProtectedRoute } from "../components/ProtectedRoute";
+import { RoomManagementPage } from "../pages/RoomManagement/RoomManagementPage";
+import { ActivityLogPage } from "../pages/ActivityLog/ActivityLogPage";
 
 export interface Route {
   path?: string;
@@ -37,6 +40,7 @@ export interface Route {
     title?: string;
     icon?: React.ReactNode;
   };
+  permissions?: string[];
 }
 
 export const adminRoutes: Route[] = [
@@ -55,6 +59,7 @@ export const adminRoutes: Route[] = [
       title: "Người dùng",
       icon: <UserOutlined />,
     },
+    permissions: ["system:manage_users"],
   },
   {
     path: "staffs",
@@ -78,18 +83,16 @@ export const adminRoutes: Route[] = [
       title: "Phòng",
       icon: <HomeOutlined />,
     },
-    children: [
-      {
-        path: "list",
-        element: <RoomPage />,
-        meta: { title: "Danh sách phòng" },
-      },
-      {
-        path: "service",
-        element: <div>Dịch vụ phòng</div>,
-        meta: { title: "Dịch vụ phòng" },
-      },
-    ],
+    element: <RoomPage />,
+    permissions: ["room:read"],
+  },
+  {
+    path: "room-management",
+    meta: {
+      title: "Quản lý phòng",
+      icon: <ProductOutlined />,
+    },
+    element: <RoomManagementPage />,
   },
   {
     path: "services",
@@ -98,6 +101,7 @@ export const adminRoutes: Route[] = [
       icon: <ProductOutlined />,
     },
     element: <ServicePage />,
+    permissions: ["service:read"],
   },
   {
     path: "contracts",
@@ -115,14 +119,15 @@ export const adminRoutes: Route[] = [
     },
   },
   {
-    path: "cash-report",
+    path: "assets",
     meta: {
-      title: "Báo cáo sự cố",
+      title: "Tài sản",
       icon: <ToolOutlined />,
     },
   },
   {
     path: "activity-history",
+    element: <ActivityLogPage />,
     meta: {
       title: "Lịch sử hoạt động",
       icon: <HistoryOutlined />,
@@ -149,7 +154,11 @@ export const adminRoutes: Route[] = [
 export const router = createBrowserRouter([
   {
     path: "/admin",
-    element: <AdminLayout />,
+    element: (
+      <ProtectedRoute>
+        <AdminLayout />
+      </ProtectedRoute>
+    ),
     children: adminRoutes,
   },
 

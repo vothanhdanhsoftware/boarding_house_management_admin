@@ -1,9 +1,12 @@
+import type { User } from "./user";
+
 export interface LoginRequest {
   email: string;
   password: string;
 }
 
 export interface LoginResponse {
+  user: User;
   access_token: string;
-  // You might want to add other fields like user info if needed
+  permissions: string[];
 }

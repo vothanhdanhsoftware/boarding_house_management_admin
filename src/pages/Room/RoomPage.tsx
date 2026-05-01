@@ -1,48 +1,42 @@
-// RoomPage.tsx
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Input,
-  Select,
-  Button,
-  message,
-  Typography,
-  Tooltip,
-  Badge,
-  Tag,
-  Segmented,
-  Table,
-  Pagination,
-  DatePicker,
-  Row,
-  Col,
-  Card,
-  Space,
-} from "antd";
-import {
-  SearchOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  HomeOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  SettingOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  EyeOutlined,
   FilterOutlined,
-  AppstoreOutlined,
-  BarsOutlined,
-  ExportOutlined,
-  DownOutlined,
-  UpOutlined,
-  UserOutlined,
+  ReloadOutlined,
+  PlusOutlined,
+  DownloadOutlined,
+  CheckCircleOutlined,
+  HomeOutlined,
+  SettingOutlined,
+  CloseCircleOutlined,
 } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
+import {
+  Button,
+  Card,
+  Col,
+  DatePicker,
+  Input,
+  message,
+  Popconfirm,
+  Row,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+} from "antd";
 import dayjs from "dayjs";
 import * as XLSX from "xlsx";
 import { roomApi } from "../../api/room.api";
-import type { Room } from "../../types/room";
+import type { Room, RoomFormValues } from "../../types/room";
 import { RoomStatus } from "../../types/room";
 import { useDebounce } from "../../hooks/useDebounce";
+import RoomModal from "./components/RoomModal";
 
-const { Title, Text } = Typography;
+const { Title } = Typography;
 const { RangePicker } = DatePicker;
 
 const STATUS_CONFIG: Record<
@@ -88,8 +82,10 @@ const STATUS_CONFIG: Record<
 export const RoomPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<Room[]>([]);
-  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
-  const [isAdvancedVisible, setIsAdvancedVisible] = useState(false);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"create" | "edit">("create");
+  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
 
   // States for filters
   const [filters, setFilters] = useState({
@@ -100,8 +96,11 @@ export const RoomPage: React.FC = () => {
     dateRange: null as [dayjs.Dayjs, dayjs.Dayjs] | null,
   });
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(12);
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 10,
+    total: 0,
+  });
 
   const debouncedSearch = useDebounce(filters.search, 500);
   const debouncedTenant = useDebounce(filters.tenant, 500);
@@ -111,6 +110,11 @@ export const RoomPage: React.FC = () => {
     try {
       const res = await roomApi.getRooms();
       setData(res.data);
+      // Giả lập tổng số lượng từ kết quả vì API getRooms chưa hỗ trợ phân trang ở backend
+      setPagination((prev) => ({
+        ...prev,
+        total: res.data.length,
+      }));
     } catch (error) {
       console.error(error);
       message.error("Không thể tải danh sách phòng");
@@ -132,12 +136,12 @@ export const RoomPage: React.FC = () => {
     return data.filter((room) => {
       const matchSearch =
         !debouncedSearch ||
-        room.roomNumber.toString().includes(debouncedSearch);
+        room.roomCode.toLowerCase().includes(debouncedSearch.toLowerCase());
       const matchFloor =
         filters.floor === undefined || room.floor === filters.floor;
       const matchStatus = !filters.status || room.status === filters.status;
 
-      // Tenant filter (searching in name/description placeholder if tenant info not yet in type)
+      // Tenant filter (searching in description placeholder if tenant info not yet in type)
       const matchTenant =
         !debouncedTenant ||
         room.description?.toLowerCase().includes(debouncedTenant.toLowerCase());
@@ -155,32 +159,6 @@ export const RoomPage: React.FC = () => {
     });
   }, [data, debouncedSearch, filters, debouncedTenant]);
 
-  const stats = useMemo(
-    () => ({
-      total: data.length,
-      available: data.filter((r) => r.status === RoomStatus.AVAILABLE).length,
-      occupied: data.filter((r) => r.status === RoomStatus.OCCUPIED).length,
-      maintenance: data.filter((r) => r.status === RoomStatus.MAINTENANCE)
-        .length,
-      inactive: data.filter((r) => r.status === RoomStatus.INACTIVE).length,
-    }),
-    [data],
-  );
-
-  const paginatedData = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredData.slice(start, start + pageSize);
-  }, [filteredData, currentPage, pageSize]);
-
-  const groupedByFloor = useMemo(() => {
-    const groups: Record<number, Room[]> = {};
-    paginatedData.forEach((room) => {
-      if (!groups[room.floor]) groups[room.floor] = [];
-      groups[room.floor].push(room);
-    });
-    return groups;
-  }, [paginatedData]);
-
   const handleResetFilters = () => {
     setFilters({
       search: "",
@@ -189,17 +167,68 @@ export const RoomPage: React.FC = () => {
       tenant: "",
       dateRange: null,
     });
-    setCurrentPage(1);
+    setPagination((prev) => ({ ...prev, current: 1 }));
+  };
+
+  const handleDeleteRoom = async (id: number) => {
+    try {
+      await roomApi.deleteRoom(id);
+      message.success("Xóa phòng thành công");
+      fetchRooms();
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleCreateRoom = () => {
+    setMode("create");
+    setSelectedRoom(null);
+    setOpen(true);
+  };
+
+  const handleClose = () => {
+    setOpen(false);
+    setSelectedRoom(null);
+  };
+
+  const handleSubmit = (data: RoomFormValues) => {
+    if (mode === "create") {
+      roomApi
+        .createRoom(data)
+        .then(() => {
+          message.success("Tạo phòng thành công");
+          fetchRooms();
+          handleClose();
+        })
+        .catch((error) => {
+          console.error(error);
+        });
+    } else if (mode === "edit" && selectedRoom) {
+      roomApi
+        .updateRoom(selectedRoom.id, data)
+        .then(() => {
+          message.success("Cập nhật phòng thành công");
+          fetchRooms();
+          handleClose();
+        })
+        .catch((error) => {
+          console.error(error);
+        });
+    }
+    setOpen(false);
   };
 
   const exportToExcel = () => {
-    const exportData = filteredData.map((room) => ({
-      "Số Phòng": room.roomNumber,
+    const exportData = filteredData.map((room, index) => ({
+      STT: index + 1,
+      "Số Phòng": room.roomCode,
       Tầng: room.floor,
       Tên: room.name,
       "Trạng Thái": STATUS_CONFIG[room.status].label,
       "Giá Thuê": room.price,
       "Diện Tích": room.area,
+      "Sức chứa": room.capacity,
+      "Tiền cọc": room.deposit,
       "Mô Tả": room.description || "",
       "Ngày Tạo": room.createdAt
         ? dayjs(room.createdAt).format("DD/MM/YYYY")
@@ -218,13 +247,34 @@ export const RoomPage: React.FC = () => {
 
   const columns: ColumnsType<Room> = [
     {
-      title: "Số phòng",
-      dataIndex: "roomNumber",
-      key: "roomNumber",
-      render: (text, record) => (
+      title: "STT",
+      dataIndex: "stt",
+      key: "stt",
+      fixed: "left",
+      width: 60,
+      render: (_, __, index) =>
+        pagination.total -
+        (pagination.current - 1) * pagination.pageSize -
+        index,
+    },
+    {
+      title: "Mã phòng",
+      dataIndex: "roomCode",
+      key: "roomCode",
+      fixed: "left",
+      render: (text: string) => (
         <Space>
           <span className="font-bold text-indigo-600">{text}</span>
-          <Tag color="blue">{record.name}</Tag>
+        </Space>
+      ),
+    },
+    {
+      title: "Tên phòng",
+      dataIndex: "name",
+      key: "name",
+      render: (text: string) => (
+        <Space>
+          <span className="font-bold text-indigo-600">{text}</span>
         </Space>
       ),
     },
@@ -266,477 +316,257 @@ export const RoomPage: React.FC = () => {
       ),
     },
     {
+      title: "Tiền cọc",
+      dataIndex: "deposit",
+      key: "deposit",
+      render: (deposit) => (
+        <span className="font-semibold text-orange-500">
+          {new Intl.NumberFormat("vi-VN", {
+            style: "currency",
+            currency: "VND",
+          }).format(deposit)}
+        </span>
+      ),
+    },
+    {
       title: "Diện tích",
       dataIndex: "area",
       key: "area",
       render: (area) => `${area} m²`,
     },
     {
-      title: "Hành động",
+      title: "Sức chứa",
+      dataIndex: "capacity",
+      key: "capacity",
+      render: (capacity) => `${capacity} người`,
+    },
+    {
+      title: "Mô tả",
+      dataIndex: "description",
+      key: "description",
+      render: (text) => text || "N/A",
+    },
+    {
+      title: "Ngày tạo",
+      dataIndex: "createdAt",
+      key: "createdAt",
+      render: (date: string) =>
+        date ? dayjs(date).format("DD/MM/YYYY HH:mm:ss") : "N/A",
+    },
+    {
+      title: "Thao tác",
       key: "action",
-      align: "right",
-      render: () => (
-        <Space>
-          <Button type="text" icon={<SettingOutlined />} />
-          <Button type="link" className="font-bold">
-            Chi tiết
-          </Button>
+      fixed: "right",
+      render: (_, record: Room) => (
+        <Space size="small">
+          {/* Xem chi tiết */}
+          <Button type="text" icon={<EyeOutlined />} title="Xem chi tiết" />
+          {/* Chỉnh sửa */}
+          <Button type="text" icon={<EditOutlined />} title="Chỉnh sửa" />
+          {/* Xóa */}
+          <Popconfirm
+            title="Bạn có chắc chắn muốn xóa phòng này?"
+            onConfirm={() => handleDeleteRoom(record.id)}
+            okText="Xóa"
+            cancelText="Hủy"
+          >
+            <Button type="text" icon={<DeleteOutlined />} title="Xóa" />
+          </Popconfirm>
         </Space>
       ),
     },
   ];
 
-  const statCards = [
-    {
-      label: "Tổng phòng",
-      value: stats.total,
-      color: "text-indigo-600",
-      bg: "bg-indigo-50/50",
-      icon: <HomeOutlined className="text-2xl" />,
-    },
-    {
-      label: "Còn trống",
-      value: stats.available,
-      color: "text-emerald-600",
-      bg: "bg-emerald-50/50",
-      icon: <CheckCircleOutlined className="text-2xl" />,
-    },
-    {
-      label: "Đang thuê",
-      value: stats.occupied,
-      color: "text-rose-600",
-      bg: "bg-rose-50/50",
-      icon: <HomeOutlined className="text-2xl" />,
-    },
-    {
-      label: "Bảo trì",
-      value: stats.maintenance,
-      color: "text-amber-600",
-      bg: "bg-amber-50/50",
-      icon: <SettingOutlined className="text-2xl" />,
-    },
-  ];
-
   return (
-    <div className="p-6 max-w-[1600px] mx-auto space-y-8 animate-fade-in pb-20">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <Title
-            level={2}
-            className="!mb-1 font-black tracking-tight text-slate-800"
-          >
-            Quản lý phòng
-          </Title>
-          <Text className="text-slate-400 text-base font-medium">
-            Quản lý và theo dõi trạng thái danh sách phòng tập trung
-          </Text>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button
-            onClick={exportToExcel}
-            icon={<ExportOutlined />}
-            size="large"
-            className="rounded-xl font-bold h-12 px-6 border-slate-200 hover:text-emerald-600 hover:border-emerald-600"
-          >
-            Xuất Excel
-          </Button>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            size="large"
-            className="bg-indigo-600 hover:bg-indigo-700 h-12 px-6 rounded-xl font-bold shadow-lg shadow-indigo-100 flex items-center"
-          >
-            Thêm phòng mới
-          </Button>
-        </div>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((s) => (
-          <Card
-            key={s.label}
-            bordered={false}
-            className={`rounded-[2rem] border border-white/50 shadow-sm transition-all hover:translate-y-[-4px] hover:shadow-xl ${s.bg} backdrop-blur-md`}
-            bodyStyle={{ padding: "24px" }}
-          >
-            <div className="flex items-center gap-5">
-              <div
-                className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-white shadow-sm ${s.color}`}
-              >
-                {s.icon}
-              </div>
-              <div>
-                <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest mb-0.5">
-                  {s.label}
-                </p>
-                <h3 className={`text-3xl font-black ${s.color}`}>{s.value}</h3>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      {/* Control Panel */}
-      <div className="bg-white p-2 rounded-[2.5rem] border border-slate-100 shadow-xl shadow-slate-100/50">
-        <div className="p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex-1 min-w-[300px] flex items-center gap-4">
-              <Input
-                placeholder="Tìm kiếm theo số phòng..."
-                value={filters.search}
-                onChange={(e) =>
-                  setFilters({ ...filters, search: e.target.value })
-                }
-                prefix={<SearchOutlined className="text-slate-400" />}
-                allowClear
-                className="h-12 rounded-2xl border-slate-100 bg-slate-50/50 hover:bg-white transition-all focus:bg-white"
-              />
+    <div className="room-page">
+      {/* Bộ lọc */}
+      <Card className="mb-4 shadow-sm border-0 rounded-2xl">
+        <Row gutter={[16, 16]} align="bottom">
+          <Col xs={24} sm={12} md={8} lg={10}>
+            <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+              Tìm kiếm
+            </p>
+            <Input
+              placeholder="Tìm kiếm theo số phòng..."
+              value={filters.search}
+              className="w-full h-12 rounded-2xl border-slate-100 shadow-sm"
+              onChange={(e) =>
+                setFilters({ ...filters, search: e.target.value })
+              }
+              allowClear
+              prefix={<FilterOutlined className="text-slate-400" />}
+            />
+          </Col>
+          <Col xs={24} sm={12} md={8} lg={14}>
+            <Space size="middle" className="h-12 flex items-end">
               <Button
-                icon={isAdvancedVisible ? <UpOutlined /> : <DownOutlined />}
-                onClick={() => setIsAdvancedVisible(!isAdvancedVisible)}
-                className={`h-12 rounded-2xl px-6 font-bold flex items-center gap-2 border-slate-100 hover:text-indigo-600 ${isAdvancedVisible ? "bg-indigo-50 text-indigo-600 border-indigo-100" : ""}`}
+                type={showAdvancedFilters ? "primary" : "default"}
+                icon={<FilterOutlined />}
+                onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
               >
-                <FilterOutlined />
                 Bộ lọc nâng cao
               </Button>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <Segmented
-                size="large"
-                value={viewMode}
-                onChange={(v) => setViewMode(v as "grid" | "table")}
-                className="p-1 bg-slate-100 rounded-2xl font-bold"
-                options={[
-                  { label: "Lưới", value: "grid", icon: <AppstoreOutlined /> },
-                  { label: "Bảng", value: "table", icon: <BarsOutlined /> },
-                ]}
-              />
               <Button
                 icon={<ReloadOutlined />}
                 onClick={handleResetFilters}
-                className="h-12 w-12 rounded-2xl flex items-center justify-center border-slate-100 text-slate-400 hover:text-indigo-600"
-              />
-            </div>
-          </div>
+                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
+              >
+                Làm mới
+              </Button>
+            </Space>
+          </Col>
 
-          {/* Advanced Filter Content */}
-          {isAdvancedVisible && (
-            <div className="pt-4 border-t border-slate-50 animate-slide-down">
-              <Row gutter={[16, 16]}>
-                <Col xs={24} md={8}>
-                  <p className="text-xs font-bold text-slate-400 uppercase mb-2 ml-1">
-                    Thời gian tạo
-                  </p>
-                  <RangePicker
-                    className="w-full h-12 rounded-2xl border-slate-100"
-                    placeholder={["Từ ngày", "Đến ngày"]}
-                    value={filters.dateRange}
-                    onChange={(val) =>
-                      setFilters({ ...filters, dateRange: val })
-                    }
-                  />
-                </Col>
-                <Col xs={24} md={5}>
-                  <p className="text-xs font-bold text-slate-400 uppercase mb-2 ml-1">
-                    Trạng thái
-                  </p>
-                  <Select
-                    placeholder="Tất cả trạng thái"
-                    value={filters.status}
-                    onChange={(v) => setFilters({ ...filters, status: v })}
-                    allowClear
-                    className="w-full h-12"
-                    options={Object.values(RoomStatus).map((s) => ({
-                      value: s,
-                      label: (
-                        <div className="flex items-center gap-2">
-                          <Badge color={STATUS_CONFIG[s].color} />
-                          <span>{STATUS_CONFIG[s].label}</span>
-                        </div>
-                      ),
-                    }))}
-                  />
-                </Col>
-                <Col xs={12} md={4}>
-                  <p className="text-xs font-bold text-slate-400 uppercase mb-2 ml-1">
-                    Tầng
-                  </p>
-                  <Select
-                    placeholder="Tầng"
-                    value={filters.floor}
-                    onChange={(v) => setFilters({ ...filters, floor: v })}
-                    allowClear
-                    className="w-full h-12"
-                    options={floors.map((f) => ({
-                      value: f,
-                      label: `Tầng ${f}`,
-                    }))}
-                  />
-                </Col>
-                <Col xs={12} md={7}>
-                  <p className="text-xs font-bold text-slate-400 uppercase mb-2 ml-1">
-                    Tìm khách thuê
-                  </p>
-                  <Input
-                    placeholder="Nhập tên khách thuê..."
-                    value={filters.tenant}
-                    onChange={(e) =>
-                      setFilters({ ...filters, tenant: e.target.value })
-                    }
-                    prefix={<UserOutlined className="text-slate-400" />}
-                    className="h-12 rounded-2xl border-slate-100"
-                  />
-                </Col>
-              </Row>
-            </div>
+          {showAdvancedFilters && (
+            <>
+              <Col xs={24} sm={12} md={8} lg={6}>
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                  Tầng
+                </p>
+                <Select
+                  style={{ width: "100%" }}
+                  className="w-full h-12 rounded-2xl border-slate-100"
+                  placeholder="Chọn tầng"
+                  value={filters.floor}
+                  onChange={(val) => setFilters({ ...filters, floor: val })}
+                  allowClear
+                >
+                  {floors.map((f) => (
+                    <Select.Option key={f} value={f}>
+                      Tầng {f}
+                    </Select.Option>
+                  ))}
+                </Select>
+              </Col>
+              <Col xs={24} sm={12} md={8} lg={6}>
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                  Trạng thái
+                </p>
+                <Select
+                  style={{ width: "100%" }}
+                  className="w-full h-12 rounded-2xl border-slate-100"
+                  placeholder="Chọn trạng thái"
+                  value={filters.status}
+                  onChange={(val) => setFilters({ ...filters, status: val })}
+                  allowClear
+                >
+                  {Object.values(RoomStatus).map((s) => (
+                    <Select.Option key={s} value={s}>
+                      {STATUS_CONFIG[s].label}
+                    </Select.Option>
+                  ))}
+                </Select>
+              </Col>
+              <Col xs={24} sm={12} md={8} lg={6}>
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                  Tìm khách thuê
+                </p>
+                <Input
+                  placeholder="Nhập tên khách thuê..."
+                  value={filters.tenant}
+                  className="w-full h-12 rounded-2xl border-slate-100 shadow-sm"
+                  onChange={(e) =>
+                    setFilters({ ...filters, tenant: e.target.value })
+                  }
+                  allowClear
+                />
+              </Col>
+              <Col xs={24} sm={12} md={8} lg={6}>
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                  Thời gian tạo
+                </p>
+                <RangePicker
+                  style={{ width: "100%" }}
+                  className="w-full h-12 rounded-2xl border-slate-100"
+                  placeholder={["Từ ngày", "Đến ngày"]}
+                  value={filters.dateRange}
+                  onChange={(val) => setFilters({ ...filters, dateRange: val })}
+                />
+              </Col>
+            </>
           )}
-        </div>
-      </div>
+        </Row>
+      </Card>
 
-      {/* Main Content */}
-      <div className="min-h-[400px]">
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-32 gap-6 bg-white/50 backdrop-blur rounded-[3rem] border border-slate-50/50">
-            <div className="relative">
-              <div className="w-16 h-16 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin" />
-              <ReloadOutlined className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-2xl text-indigo-400" />
-            </div>
-            <Text className="text-slate-400 font-bold tracking-widest uppercase text-xs">
-              Đang làm mới dữ liệu...
-            </Text>
+      {/* Bảng dữ liệu */}
+      <Card
+        title={
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <Title
+              level={4}
+              style={{
+                margin: 0,
+                fontFamily: "sans-serif",
+                fontStyle: "italic",
+              }}
+            >
+              Danh sách phòng
+            </Title>
+
+            {/* Thao tác */}
+            <Space>
+              <Button
+                type="primary"
+                icon={<DownloadOutlined />}
+                onClick={exportToExcel}
+              >
+                Xuất file excel
+              </Button>
+
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={handleCreateRoom}
+              >
+                Thêm phòng mới
+              </Button>
+
+              <RoomModal
+                mode={mode}
+                open={open}
+                onCancel={handleClose}
+                onSubmit={handleSubmit}
+                initialData={selectedRoom}
+              />
+            </Space>
           </div>
-        ) : filteredData.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-32 bg-white/40 backdrop-blur rounded-[3rem] border-2 border-dashed border-slate-200">
-            <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mb-6">
-              <HomeOutlined className="text-5xl text-slate-200" />
-            </div>
-            <h3 className="text-2xl font-black text-slate-400 mb-2">
-              Không tìm thấy phòng nào
-            </h3>
-            <p className="text-slate-400 font-medium">
-              Thử thay đổi bộ lọc hoặc thêm phòng mới để bắt đầu
-            </p>
-          </div>
-        ) : viewMode === "grid" ? (
-          <div className="space-y-12">
-            {Object.keys(groupedByFloor)
-              .map(Number)
-              .sort((a, b) => a - b)
-              .map((floor) => (
-                <div key={floor} className="space-y-8">
-                  <div className="flex items-center gap-6 px-2">
-                    <div className="bg-indigo-600 text-white w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-black shadow-lg shadow-indigo-100">
-                      {floor}
-                    </div>
-                    <div className="flex flex-col">
-                      <h3 className="text-2xl font-black text-slate-800 leading-none mb-1">
-                        Tầng {floor}
-                      </h3>
-                      <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
-                        {groupedByFloor[floor].length} phòng sẵn sàng
-                      </span>
-                    </div>
-                    <div className="h-px bg-slate-100 flex-1" />
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-6">
-                    {groupedByFloor[floor].map((room) => {
-                      const cfg = STATUS_CONFIG[room.status];
-                      return (
-                        <Tooltip
-                          key={room.id}
-                          arrow={false}
-                          overlayInnerStyle={{
-                            borderRadius: "24px",
-                            padding: "20px",
-                            background: "#fff",
-                            color: "#1e293b",
-                            boxShadow: "0 25px 50px -12px rgb(0 0 0 / 0.15)",
-                            border: "1px solid #f1f5f9",
-                          }}
-                          title={
-                            <div className="space-y-4 w-56">
-                              <div>
-                                <p className="text-[10px] text-slate-400 uppercase font-black tracking-widest mb-1">
-                                  Thông tin phòng
-                                </p>
-                                <div className="flex items-center justify-between">
-                                  <h4 className="text-xl font-black text-indigo-600 leading-none">
-                                    {room.roomNumber}
-                                  </h4>
-                                  <span className="text-xs font-bold text-slate-400 ">
-                                    {room.name}
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-3 rounded-2xl">
-                                <div>
-                                  <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-0.5">
-                                    Giá thuê
-                                  </p>
-                                  <p className="font-black text-xs">
-                                    {new Intl.NumberFormat("vi-VN", {
-                                      style: "currency",
-                                      currency: "VND",
-                                    }).format(room.price)}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-0.5">
-                                    Diện tích
-                                  </p>
-                                  <p className="font-black text-xs">
-                                    {room.area} m²
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="flex gap-2">
-                                <Button
-                                  size="middle"
-                                  block
-                                  className="rounded-xl text-xs font-bold border-slate-100 hover:text-indigo-600 hover:border-indigo-100 bg-white"
-                                >
-                                  Chi tiết
-                                </Button>
-                                <Button
-                                  size="middle"
-                                  type="primary"
-                                  block
-                                  className="rounded-xl text-xs font-bold bg-indigo-600 shadow-none border-none"
-                                >
-                                  Chỉnh sửa
-                                </Button>
-                              </div>
-                            </div>
-                          }
-                        >
-                          <div
-                            className={`
-                              group relative aspect-[4/5] rounded-[2rem] border-2 transition-all duration-500 overflow-hidden cursor-pointer
-                              flex flex-col items-center justify-center gap-3
-                              hover:-translate-y-2
-                              ${
-                                room.status === RoomStatus.AVAILABLE
-                                  ? "bg-white border-slate-50 hover:border-emerald-200 hover:shadow-emerald-100/50 hover:shadow-2xl"
-                                  : ""
-                              }
-                              ${
-                                room.status === RoomStatus.OCCUPIED
-                                  ? "bg-rose-50/30 border-rose-50/50 hover:border-rose-300 hover:shadow-rose-100/50 hover:shadow-2xl"
-                                  : ""
-                              }
-                              ${
-                                room.status === RoomStatus.MAINTENANCE
-                                  ? "bg-amber-50/30 border-amber-50/50 hover:border-amber-300 hover:shadow-amber-100/50 hover:shadow-2xl"
-                                  : ""
-                              }
-                              ${
-                                room.status === RoomStatus.INACTIVE
-                                  ? "bg-slate-50 border-slate-100 opacity-60 grayscale"
-                                  : ""
-                              }
-                            `}
-                          >
-                            <div
-                              className={`
-                                absolute -top-10 -right-10 w-24 h-24 rounded-full opacity-0 group-hover:opacity-10 transition-all duration-700
-                                ${cfg.bg} scale-150
-                            `}
-                            />
-
-                            <div
-                              className={`w-12 h-12 rounded-2xl ${cfg.bg} ${cfg.text} flex items-center justify-center text-xl transition-all duration-500 group-hover:scale-110 group-hover:rotate-6`}
-                            >
-                              {cfg.icon}
-                            </div>
-
-                            <div className="text-center px-4">
-                              <span
-                                className={`block text-2xl font-black ${cfg.text} transition-all`}
-                              >
-                                {room.roomNumber}
-                              </span>
-                              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
-                                {cfg.label}
-                              </span>
-                            </div>
-
-                            <div
-                              className={`w-2 h-2 rounded-full absolute bottom-6 ${room.status === RoomStatus.AVAILABLE ? "bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.8)]" : "bg-slate-300 opacity-50"}`}
-                            />
-                          </div>
-                        </Tooltip>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-          </div>
-        ) : (
-          <div className="bg-white rounded-[2.5rem] border border-slate-100 overflow-hidden shadow-xl shadow-slate-100/50">
-            <Table
-              columns={columns}
-              dataSource={paginatedData}
-              pagination={false}
-              rowKey="id"
-              className="room-table"
-              rowClassName="transition-colors hover:bg-slate-50/50"
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Pagination Container */}
-      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-white/80 backdrop-blur-xl px-8 py-4 rounded-3xl border border-white/50 shadow-2xl flex items-center gap-8 animate-slide-up z-40">
-        <div className="flex items-center gap-2 text-slate-500 font-bold text-xs uppercase tracking-widest">
-          <span className="text-indigo-600">{filteredData.length}</span> phòng
-          được tìm thấy
-        </div>
-        <Pagination
-          current={currentPage}
-          pageSize={pageSize}
-          total={filteredData.length}
-          onChange={(page, size) => {
-            setCurrentPage(page);
-            setPageSize(size);
+        }
+      >
+        <Table
+          columns={columns}
+          dataSource={filteredData}
+          rowKey="id"
+          loading={loading}
+          pagination={{
+            current: pagination.current,
+            pageSize: pagination.pageSize,
+            total: filteredData.length,
+            onChange: (page, pageSize) => {
+              setPagination((prev) => ({ ...prev, current: page, pageSize }));
+            },
+            position: ["bottomCenter"],
+            responsive: true,
+            showSizeChanger: true,
+            pageSizeOptions: ["10", "20", "50", "100"],
+            showTotal: (total, range) =>
+              `${range[0]}-${range[1]} of ${total} items`,
           }}
-          showSizeChanger
-          onShowSizeChange={(_, size) => setPageSize(size)}
-          className="custom-pagination"
+          scroll={{ x: "max-content" }}
         />
-      </div>
+      </Card>
 
       <style>{`
-        @keyframes fade-in {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes slide-down {
-          from { opacity: 0; height: 0; transform: translateY(-10px); }
-          to { opacity: 1; height: auto; transform: translateY(0); }
-        }
-        @keyframes slide-up {
-          from { opacity: 0; transform: translate(-50%, 20px); }
-          to { opacity: 1; transform: translate(-50%, 0); }
-        }
-        .animate-fade-in {
-          animation: fade-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .animate-slide-down {
-          animation: slide-down 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .animate-slide-up {
-          animation: slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        
         /* Custom Select Styling */
         .ant-select-selector {
           border-radius: 16px !important;
           border-color: #f1f5f9 !important;
-          background: #f8fafc !important;
+          background: #fff !important;
           height: 48px !important;
           padding: 0 16px !important;
           display: flex;
@@ -747,33 +577,8 @@ export const RoomPage: React.FC = () => {
           background: #fff !important;
           box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.05) !important;
         }
-
-        /* Custom Table Styling */
-        .room-table .ant-table-thead > tr > th {
-          background: #f8fafc;
-          color: #64748b;
-          font-weight: 800;
-          text-transform: uppercase;
-          font-size: 11px;
-          letter-spacing: 0.05em;
-          border-bottom: 1px solid #f1f5f9;
-        }
-        .room-table .ant-table-tbody > tr > td {
-          padding: 20px 16px;
-        }
-        
-        /* Custom Pagination Styling */
-        .custom-pagination .ant-pagination-item {
-          border-radius: 10px;
-          border: none;
-          font-weight: 700;
-          background: #f1f5f9;
-        }
-        .custom-pagination .ant-pagination-item-active {
-          background: #6366f1;
-        }
-        .custom-pagination .ant-pagination-item-active a {
-          color: #fff !important;
+        .ant-picker {
+          border-radius: 16px !important;
         }
       `}</style>
     </div>

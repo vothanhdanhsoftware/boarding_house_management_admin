@@ -1,3 +1,5 @@
+import type { User } from "./user";
+
 export interface Staff {
     id: number;
     userId: number;
@@ -17,6 +19,7 @@ export interface Staff {
     createdAt: Date;
     updatedAt: Date;
     deletedAt: Date;
+    user: User;
 }
 
 export const StaffStatus = {

@@ -7,7 +7,7 @@ import {
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { authApi } from "../../api/auth.api";
-import { setToken } from "../../utils/auth";
+import { useAuthStore } from "../../stores/auth.store";
 
 const { Title, Text } = Typography;
 
@@ -17,6 +17,7 @@ const LoginPage: React.FC = () => {
     password: string;
   }>();
 
+  const { setAuth } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -25,7 +26,11 @@ const LoginPage: React.FC = () => {
     try {
       const { email, password } = await form.validateFields();
       const response = await authApi.login({ email, password });
-      setToken(response.access_token);
+      console.log(response);
+
+      // Lưu vào store
+      setAuth(response.user, response.access_token, response.permissions);
+
       message.success("Đăng nhập thành công");
       navigate("/admin/dashboard");
     } catch (error) {

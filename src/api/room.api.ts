@@ -2,30 +2,13 @@ import type { CreateRoomRequest, UpdateRoomRequest } from "../types/room";
 import { request } from "../utils/request";
 
 export const roomApi = {
-    getRooms: () => request({
-        url: "/room",
-        method: "get",
-    }),
+    getRooms: () => request.get("/room"),
 
-    getRoomById: (id: number) => request({
-        url: `/room/${id}`,
-        method: "get",
-    }),
+    getRoomById: (id: number) => request.get(`/room/${id}`),
 
-    createRoom: (data: CreateRoomRequest) => request({
-        url: "/room",
-        method: "post",
-        data,
-    }),
+    createRoom: (data: CreateRoomRequest) => request.post("/room", data),
 
-    updateRoom: (id: number, data: UpdateRoomRequest) => request({
-        url: `/room/${id}`,
-        method: "put",
-        data,
-    }),
+    updateRoom: (id: number, data: UpdateRoomRequest) => request.patch(`/room/${id}`, data),
 
-    deleteRoom: (id: number) => request({
-        url: `/room/${id}`,
-        method: "delete",
-    }),
+    deleteRoom: (id: number) => request.delete(`/room/${id}`),
 }

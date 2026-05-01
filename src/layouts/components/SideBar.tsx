@@ -1,11 +1,17 @@
 import { Menu, Layout } from "antd";
 import { Link, useLocation } from "react-router-dom";
-import { adminRoutes } from "../../router/index";
+import type { Route } from "../../router";
 
 const { Sider } = Layout;
 const { SubMenu } = Menu;
 
-export default function Sidebar({ collapsed }: { collapsed: boolean }) {
+export default function Sidebar({
+  routes,
+  collapsed,
+}: {
+  routes: Route[];
+  collapsed: boolean;
+}) {
   const location = useLocation();
 
   return (
@@ -23,26 +29,30 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
       </div>
 
       <Menu theme="dark" mode="inline" selectedKeys={[location.pathname]}>
-        {adminRoutes
-          .filter((route) => route.path && route.meta)
+        {routes
+          .filter((route) => route.path && route.meta && !route.hidden)
           .map((route) => {
             const fullRoutePath = `/admin/${route.path}`;
 
-            if (route.children) {
+            if (route.children && route.children.length > 0) {
               return (
                 <SubMenu
                   key={fullRoutePath}
                   icon={route.meta?.icon}
                   title={route.meta?.title}
                 >
-                  {route.children.map((child) => {
-                    const fullChildPath = `${fullRoutePath}/${child.path}`;
-                    return (
-                      <Menu.Item key={fullChildPath}>
-                        <Link to={fullChildPath}>{child.meta?.title}</Link>
-                      </Menu.Item>
-                    );
-                  })}
+                  {route.children
+                    .filter(
+                      (child) => child.path && child.meta && !child.hidden,
+                    )
+                    .map((child) => {
+                      const fullChildPath = `${fullRoutePath}/${child.path}`;
+                      return (
+                        <Menu.Item key={fullChildPath}>
+                          <Link to={fullChildPath}>{child.meta?.title}</Link>
+                        </Menu.Item>
+                      );
+                    })}
                 </SubMenu>
               );
             }

@@ -4,38 +4,20 @@ import type { CreateStaffRequest, GetStaffParams, Staff, StaffStatus, UpdateStaf
 
 export const staffApi = {
     getStaff: (params?: GetStaffParams): Promise<PaginatedResponse<Staff>> =>
-        request({
-            url: "/staffs",
-            method: "get",
-            params
-        }),
+        request.get("/staffs", { params }),
+
     getStaffById: (id: number): Promise<Staff> =>
-        request({
-            url: `/staffs/${id}`,
-            method: "get"
-        }),
+        request.get(`/staffs/${id}`),
+
     createStaff: (data: CreateStaffRequest): Promise<void> =>
-        request({
-            url: "/staffs/admin-create",
-            method: "post",
-            data
-        }),
+        request.post("/staffs/admin-create", data),
+
     updateStaffStatus: (id: number, status: StaffStatus): Promise<void> =>
-        request({
-            url: `/staffs/${id}/status`,
-            method: "patch",
-            data: { status }
-        }),
+        request.patch(`/staffs/${id}/status`, { status }),
+
     updateStaff: (id: number, data: UpdateStaffRequest): Promise<void> =>
-        request({
-            url: `/staffs/${id}`,
-            method: "patch",
-            data
-        }),
-    getProfile: () =>
-        request({
-            url: "/users/profile",
-            method: "get"
-        })
+        request.patch(`/staffs/${id}`, data),
+
+    getProfile: () => request.get("/users/profile")
 
 }

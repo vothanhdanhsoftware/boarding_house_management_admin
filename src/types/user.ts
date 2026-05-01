@@ -30,6 +30,7 @@ export interface User {
     createdAt: string;
     updatedAt: string;
     userRoles: UserRole[];
+    roles?: string[];
 }
 
 export interface Profile {

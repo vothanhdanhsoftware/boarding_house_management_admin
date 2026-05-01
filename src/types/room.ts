@@ -9,9 +9,9 @@ export type RoomStatus = (typeof RoomStatus)[keyof typeof RoomStatus];
 
 export interface Room {
     id: number;
+    boardingHouseId: number;
+    roomCode: string;
     name: string;
-    block: string;
-    roomNumber: number;
     floor: number;
     area: number;
     capacity: number;
@@ -25,8 +25,8 @@ export interface Room {
 
 export interface CreateRoomRequest {
     boardingHouseId: number;
-    block: string;
-    roomNumber: number;
+    roomCode: string;
+    name: string;
     floor: number;
     area: number;
     capacity: number;
@@ -38,13 +38,26 @@ export interface CreateRoomRequest {
 
 export interface UpdateRoomRequest {
     boardingHouseId: number;
-    block?: string;
-    roomNumber?: number;
+    roomCode?: string;
+    name?: string;
     floor?: number;
     area?: number;
     capacity?: number;
     price?: number;
     deposit?: number;
     status?: RoomStatus;
+    description?: string;
+}
+
+export type RoomFormValues = {
+    boardingHouseId: number;
+    roomCode: string;
+    name: string;
+    floor: number;
+    area: number;
+    capacity: number;
+    price: number;
+    deposit: number;
+    status: RoomStatus;
     description?: string;
 }

@@ -109,7 +109,11 @@ export const adminRoutes: Route[] = [
       title: "Hợp đồng",
       icon: <FileDoneOutlined />,
     },
-    element: <TenantPage />,
+    element: (
+      <div className="flex items-center justify-center h-[80vh] w-full">
+        Tính năng đang phát triển...
+      </div>
+    ),
   },
   {
     path: "chat",
@@ -117,6 +121,11 @@ export const adminRoutes: Route[] = [
       title: "Chat",
       icon: <MessageOutlined />,
     },
+    element: (
+      <div className="flex items-center justify-center h-[80vh] w-full">
+        Tính năng đang phát triển...
+      </div>
+    ),
   },
   {
     path: "assets",
@@ -124,6 +133,11 @@ export const adminRoutes: Route[] = [
       title: "Tài sản",
       icon: <ToolOutlined />,
     },
+    element: (
+      <div className="flex items-center justify-center h-[80vh] w-full">
+        Tính năng đang phát triển...
+      </div>
+    ),
   },
   {
     path: "activity-history",
@@ -139,6 +153,11 @@ export const adminRoutes: Route[] = [
       title: "Cài đặt chung",
       icon: <SettingOutlined />,
     },
+    element: (
+      <div className="flex items-center justify-center h-[80vh] w-full">
+        Tính năng đang phát triển...
+      </div>
+    ),
   },
   {
     path: "profile",

@@ -47,6 +47,7 @@ interface RoomModalProps {
   onSubmit: (values: RoomFormValues) => void;
   loading?: boolean;
   initialData?: Room | null;
+  onRefresh?: () => void;
 }
 
 export const RoomModal = ({
@@ -56,6 +57,7 @@ export const RoomModal = ({
   onSubmit,
   loading,
   initialData,
+  onRefresh,
 }: RoomModalProps) => {
   const { styles } = useStyles();
 
@@ -94,6 +96,7 @@ export const RoomModal = ({
           onSubmit={onSubmit}
           onCancel={onCancel}
           loading={loading}
+          onRefresh={onRefresh}
         />
       )}
     </Modal>

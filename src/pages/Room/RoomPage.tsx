@@ -200,15 +200,52 @@ export const RoomPage: React.FC = () => {
     setOpen(true);
   };
 
-  const handleEditRoom = (room: Room) => {
-    setMode("edit");
-    setSelectedRoom(room);
-    setOpen(true);
+  const handleEditRoom = async (room: Room) => {
+    try {
+      const res = await roomApi.getRoomById(room.id);
+      setSelectedRoom(res);
+      setMode("edit");
+      setOpen(true);
+    } catch (error) {
+      console.error(error);
+      message.error("Không thể tải thông tin phòng");
+    }
   };
 
-  const handleViewRoom = (room: Room) => {
-    setDetailRoom(room);
-    setDetailOpen(true);
+  const handleViewRoom = async (room: Room) => {
+    try {
+      const res = await roomApi.getRoomById(room.id);
+      console.log("RoomPage fetched room images:", res.images);
+      setDetailRoom(res);
+      setDetailOpen(true);
+    } catch (error) {
+      console.error(error);
+      message.error("Không thể tải thông tin chi tiết phòng");
+    }
+  };
+
+  const refreshEditRoom = async () => {
+    if (selectedRoom) {
+      try {
+        const res = await roomApi.getRoomById(selectedRoom.id);
+        setSelectedRoom(res);
+        fetchRooms();
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  };
+
+  const refreshDetailRoom = async () => {
+    if (detailRoom) {
+      try {
+        const res = await roomApi.getRoomById(detailRoom.id);
+        setDetailRoom(res);
+        fetchRooms();
+      } catch (error) {
+        console.error(error);
+      }
+    }
   };
 
   const handleClose = () => {
@@ -217,10 +254,18 @@ export const RoomPage: React.FC = () => {
   };
 
   const handleSubmit = (data: RoomFormValues) => {
+    const payload = {
+      ...data,
+      floor: Number(data.floor),
+      area: Number(data.area),
+      capacity: Number(data.capacity),
+      price: Number(data.price),
+      deposit: Number(data.deposit),
+    };
     setModalLoading(true);
     if (mode === "create") {
       roomApi
-        .createRoom(data)
+        .createRoom(payload)
         .then(() => {
           message.success("Tạo phòng thành công");
           fetchRooms();
@@ -234,7 +279,7 @@ export const RoomPage: React.FC = () => {
         });
     } else if (mode === "edit" && selectedRoom) {
       roomApi
-        .updateRoom(selectedRoom.id, data)
+        .updateRoom(selectedRoom.id, payload)
         .then(() => {
           message.success("Cập nhật phòng thành công");
           fetchRooms();
@@ -380,7 +425,7 @@ export const RoomPage: React.FC = () => {
       title: "Mô tả",
       dataIndex: "description",
       key: "description",
-      render: (text) => text || "N/A",
+      render: (text) => text || "Chưa có mô tả",
     },
     {
       title: "Ngày tạo",
@@ -591,21 +636,6 @@ export const RoomPage: React.FC = () => {
               >
                 Thêm phòng mới
               </Button>
-
-              <RoomModal
-                mode={mode}
-                open={open}
-                onCancel={handleClose}
-                onSubmit={handleSubmit}
-                initialData={selectedRoom}
-                loading={modalLoading}
-              />
-
-              <RoomDetailModal
-                open={detailOpen}
-                onCancel={() => setDetailOpen(false)}
-                room={detailRoom}
-              />
             </Space>
           </div>
         }
@@ -632,6 +662,23 @@ export const RoomPage: React.FC = () => {
           scroll={{ x: "max-content" }}
         />
       </Card>
+
+      <RoomModal
+        mode={mode}
+        open={open}
+        onCancel={handleClose}
+        onSubmit={handleSubmit}
+        initialData={selectedRoom}
+        loading={modalLoading}
+        onRefresh={refreshEditRoom}
+      />
+
+      <RoomDetailModal
+        open={detailOpen}
+        onCancel={() => setDetailOpen(false)}
+        room={detailRoom}
+        onRefresh={refreshDetailRoom}
+      />
 
       <style>{`
         /* Custom Select Styling */

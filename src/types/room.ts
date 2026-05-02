@@ -25,6 +25,15 @@ export interface Room {
     updatedAt?: Date;
     creator?: User;
     updater?: User;
+    images?: RoomImage[];
+}
+
+export interface RoomImage {
+    id: number;
+    roomId: number;
+    url: string;
+    caption: string;
+    sortOrder: number;
 }
 
 export interface CreateRoomRequest {

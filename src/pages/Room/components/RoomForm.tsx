@@ -12,9 +12,11 @@ import {
   SaveOutlined,
   CloseOutlined,
 } from "@ant-design/icons";
-import type { RoomFormValues } from "../../../types/room";
+import type { RoomFormValues, RoomImage } from "../../../types/room";
 import { useEffect } from "react";
 import { createStyles } from "antd-style";
+import { ImageUpload } from "../../../components/Upload/ImageUpload";
+import { roomApi } from "../../../api/room.api";
 
 const useStyles = createStyles(({ token, css }) => ({
   container: css`
@@ -99,10 +101,13 @@ const useStyles = createStyles(({ token, css }) => ({
 }));
 
 interface RoomFormProps {
-  initialValues?: Partial<RoomFormValues>;
+  initialValues?:
+    | (Partial<RoomFormValues> & { id?: number; images?: RoomImage[] })
+    | null;
   onSubmit: (values: RoomFormValues) => void;
   onCancel: () => void;
   loading?: boolean;
+  onRefresh?: () => void;
 }
 
 export const RoomForm = ({
@@ -110,6 +115,7 @@ export const RoomForm = ({
   onSubmit,
   onCancel,
   loading,
+  onRefresh,
 }: RoomFormProps) => {
   const [form] = Form.useForm();
   const { styles } = useStyles();
@@ -129,6 +135,7 @@ export const RoomForm = ({
       onFinish={onSubmit}
       initialValues={initialValues}
       className={styles.container}
+      validateTrigger={["onBlur", "onSubmit"]}
     >
       <Row gutter={[20, 0]}>
         <Col span={24}>
@@ -183,7 +190,13 @@ export const RoomForm = ({
             name="floor"
             label="Tầng"
             className={styles.formItem}
-            rules={[{ required: true, message: "Vui lòng nhập tầng" }]}
+            rules={[
+              { required: true, message: "Vui lòng nhập tầng" },
+              {
+                pattern: /^[1-9]\d*$/,
+                message: "Tầng phải là số nguyên dương",
+              },
+            ]}
           >
             <InputNumber
               min={1}
@@ -199,7 +212,13 @@ export const RoomForm = ({
             name="area"
             label="Diện tích (m²)"
             className={styles.formItem}
-            rules={[{ required: true, message: "Vui lòng nhập diện tích" }]}
+            rules={[
+              { required: true, message: "Vui lòng nhập diện tích" },
+              {
+                pattern: /^[1-9]\d*$/,
+                message: "Diện tích phải là số nguyên dương",
+              },
+            ]}
           >
             <InputNumber
               min={1}
@@ -215,7 +234,13 @@ export const RoomForm = ({
             name="capacity"
             label="Sức chứa"
             className={styles.formItem}
-            rules={[{ required: true, message: "Vui lòng nhập sức chứa" }]}
+            rules={[
+              { required: true, message: "Vui lòng nhập sức chứa" },
+              {
+                pattern: /^[1-9]\d*$/,
+                message: "Sức chứa phải là số nguyên dương",
+              },
+            ]}
           >
             <InputNumber
               min={1}
@@ -234,11 +259,11 @@ export const RoomForm = ({
             rules={[{ required: true, message: "Vui lòng nhập giá thuê" }]}
           >
             <InputNumber
-              min={0}
               step={100000}
               formatter={(value) =>
-                `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+                value ? `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""
               }
+              parser={(value) => Number(value?.replace(/,/g, ""))}
               prefix={<DollarOutlined className="text-emerald-500" />}
               placeholder="Nhập giá thuê"
               className={styles.numberInput}
@@ -254,11 +279,11 @@ export const RoomForm = ({
             rules={[{ required: true, message: "Vui lòng nhập tiền cọc" }]}
           >
             <InputNumber
-              min={0}
               step={100000}
               formatter={(value) =>
-                `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+                value ? `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""
               }
+              parser={(value) => Number(value?.replace(/,/g, ""))}
               prefix={<SafetyOutlined className="text-orange-500" />}
               placeholder="Nhập tiền cọc"
               className={styles.numberInput}
@@ -280,6 +305,20 @@ export const RoomForm = ({
             />
           </Form.Item>
         </Col>
+
+        {initialValues?.id && (
+          <Col span={24}>
+            <ImageUpload
+              title="Hình ảnh phòng"
+              images={initialValues.images}
+              editable={true}
+              onUpload={async (files) => {
+                await roomApi.uploadRoomImages(initialValues.id!, files);
+              }}
+              onRefresh={onRefresh}
+            />
+          </Col>
+        )}
       </Row>
 
       <div className={styles.footer}>

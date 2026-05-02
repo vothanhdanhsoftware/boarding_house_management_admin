@@ -239,10 +239,10 @@ export const StaffPage: React.FC = () => {
       dataIndex: "stt",
       key: "stt",
       fixed: "left",
-      render: (text, record, index) =>
-        pagination.current === 1
-          ? `${index + 1}`
-          : `${(pagination.current - 1) * pagination.pageSize + index + 1}`,
+      render: (_, __, index: number) =>
+        pagination.total -
+        (pagination.current - 1) * pagination.pageSize -
+        index,
     },
     {
       title: "Tên nhân viên",
@@ -637,13 +637,8 @@ export const StaffPage: React.FC = () => {
             position: ["bottomCenter"],
             showSizeChanger: true,
             pageSizeOptions: ["10", "20", "50", "100"],
-            showTotal: (total, range) => {
-              return (
-                <span>
-                  {range[0]} - {range[1]} trên {total} nhân viên
-                </span>
-              );
-            },
+            showTotal: (total, range) =>
+              `${range[0]}-${range[1]} of ${total} items`,
           }}
           scroll={{ x: "max-content" }}
         />

@@ -16,14 +16,6 @@ export const formatTime = (date?: string | Date) => {
     return new Date(date).toLocaleTimeString("vi-VN");
 };
 
-// Hàm format hiển thị tiền tệ
-export const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("vi-VN", {
-        style: "currency",
-        currency: "VND",
-    }).format(amount);
-};
-
 // Hàm validate số điện thoại
 export const formatPhone = (phone: string) => {
     const regex = /^[0-9]{10}$/;

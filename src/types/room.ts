@@ -1,3 +1,5 @@
+import type { User } from "./user";
+
 export const RoomStatus = {
     AVAILABLE: "AVAILABLE",
     OCCUPIED: "OCCUPIED",
@@ -19,8 +21,10 @@ export interface Room {
     deposit: number;
     status: RoomStatus;
     description?: string;
-    createdAt?: string;
-    updatedAt?: string;
+    createdAt?: Date;
+    updatedAt?: Date;
+    creator?: User;
+    updater?: User;
 }
 
 export interface CreateRoomRequest {

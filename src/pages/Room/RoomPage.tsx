@@ -35,6 +35,7 @@ import type { Room, RoomFormValues } from "../../types/room";
 import { RoomStatus } from "../../types/room";
 import { useDebounce } from "../../hooks/useDebounce";
 import RoomModal from "./components/RoomModal";
+import RoomDetailModal from "./components/RoomDetailModal";
 
 const { Title } = Typography;
 const { RangePicker } = DatePicker;
@@ -86,6 +87,9 @@ export const RoomPage: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailRoom, setDetailRoom] = useState<Room | null>(null);
 
   // States for filters
   const [filters, setFilters] = useState({
@@ -180,10 +184,31 @@ export const RoomPage: React.FC = () => {
     }
   };
 
+  const handleUpdateStatus = async (id: number, status: RoomStatus) => {
+    try {
+      await roomApi.updateRoomStatus(id, status);
+      message.success("Cập nhật trạng thái phòng thành công");
+      fetchRooms();
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const handleCreateRoom = () => {
     setMode("create");
     setSelectedRoom(null);
     setOpen(true);
+  };
+
+  const handleEditRoom = (room: Room) => {
+    setMode("edit");
+    setSelectedRoom(room);
+    setOpen(true);
+  };
+
+  const handleViewRoom = (room: Room) => {
+    setDetailRoom(room);
+    setDetailOpen(true);
   };
 
   const handleClose = () => {
@@ -192,6 +217,7 @@ export const RoomPage: React.FC = () => {
   };
 
   const handleSubmit = (data: RoomFormValues) => {
+    setModalLoading(true);
     if (mode === "create") {
       roomApi
         .createRoom(data)
@@ -202,6 +228,9 @@ export const RoomPage: React.FC = () => {
         })
         .catch((error) => {
           console.error(error);
+        })
+        .finally(() => {
+          setModalLoading(false);
         });
     } else if (mode === "edit" && selectedRoom) {
       roomApi
@@ -213,9 +242,11 @@ export const RoomPage: React.FC = () => {
         })
         .catch((error) => {
           console.error(error);
+        })
+        .finally(() => {
+          setModalLoading(false);
         });
     }
-    setOpen(false);
   };
 
   const exportToExcel = () => {
@@ -286,21 +317,26 @@ export const RoomPage: React.FC = () => {
       render: (floor) => <Tag color="cyan">Tầng {floor}</Tag>,
     },
     {
-      title: "Trạng thái",
+      title: "Trạng thái (Chọn để thay đổi)",
       dataIndex: "status",
       key: "status",
-      render: (status: RoomStatus) => {
-        const cfg = STATUS_CONFIG[status];
-        return (
-          <Tag
-            icon={cfg.icon}
-            color={cfg.color}
-            className="rounded-full px-3 py-0.5 font-medium"
-          >
-            {cfg.label}
-          </Tag>
-        );
-      },
+      render: (status: RoomStatus, record: Room) => (
+        <Select
+          value={status}
+          style={{ minWidth: 140 }}
+          onChange={(value: RoomStatus) => handleUpdateStatus(record.id, value)}
+          variant="borderless"
+        >
+          {Object.values(RoomStatus).map((status) => {
+            const color = STATUS_CONFIG[status];
+            return (
+              <Select.Option key={status} value={status}>
+                <Tag color={color.color}>{color.label}</Tag>
+              </Select.Option>
+            );
+          })}
+        </Select>
+      ),
     },
     {
       title: "Giá thuê",
@@ -354,15 +390,44 @@ export const RoomPage: React.FC = () => {
         date ? dayjs(date).format("DD/MM/YYYY HH:mm:ss") : "N/A",
     },
     {
+      title: "Người tạo",
+      dataIndex: "creator",
+      key: "creator",
+      render: (creator) => creator?.username || "N/A",
+    },
+    {
+      title: "Người cập nhật",
+      dataIndex: "updater",
+      key: "updater",
+      render: (updater) => updater?.username || "N/A",
+    },
+    {
+      title: "Ngày cập nhật",
+      dataIndex: "updatedAt",
+      key: "updatedAt",
+      render: (date: string) =>
+        date ? dayjs(date).format("DD/MM/YYYY HH:mm:ss") : "N/A",
+    },
+    {
       title: "Thao tác",
       key: "action",
       fixed: "right",
       render: (_, record: Room) => (
         <Space size="small">
           {/* Xem chi tiết */}
-          <Button type="text" icon={<EyeOutlined />} title="Xem chi tiết" />
+          <Button
+            type="text"
+            icon={<EyeOutlined />}
+            title="Xem chi tiết"
+            onClick={() => handleViewRoom(record)}
+          />
           {/* Chỉnh sửa */}
-          <Button type="text" icon={<EditOutlined />} title="Chỉnh sửa" />
+          <Button
+            type="text"
+            icon={<EditOutlined />}
+            title="Chỉnh sửa"
+            onClick={() => handleEditRoom(record)}
+          />
           {/* Xóa */}
           <Popconfirm
             title="Bạn có chắc chắn muốn xóa phòng này?"
@@ -533,6 +598,13 @@ export const RoomPage: React.FC = () => {
                 onCancel={handleClose}
                 onSubmit={handleSubmit}
                 initialData={selectedRoom}
+                loading={modalLoading}
+              />
+
+              <RoomDetailModal
+                open={detailOpen}
+                onCancel={() => setDetailOpen(false)}
+                room={detailRoom}
               />
             </Space>
           </div>

@@ -1,6 +1,42 @@
 import { Modal } from "antd";
+import { PlusOutlined, EditOutlined } from "@ant-design/icons";
 import type { Room, RoomFormValues } from "../../../types/room";
 import { RoomForm } from "./RoomForm";
+import { createStyles } from "antd-style";
+
+const useStyles = createStyles(() => ({
+  modal: {
+    ".ant-modal-content": {
+      padding: 0,
+      borderRadius: "16px",
+      overflow: "hidden",
+    },
+    ".ant-modal-header": {
+      background: "#137fdeff",
+      padding: "20px 24px",
+      margin: 0,
+    },
+    ".ant-modal-title": {
+      color: "#fff !important",
+      fontSize: "20px",
+      fontWeight: 600,
+      display: "flex",
+      alignItems: "center",
+      gap: "10px",
+    },
+    ".ant-modal-close": {
+      color: "#fff !important",
+      top: "24px",
+      right: "20px",
+      "&:hover": {
+        background: "rgba(255,255,255,0.1)",
+      },
+    },
+    ".ant-modal-body": {
+      padding: "24px",
+    },
+  },
+}));
 
 type Mode = "create" | "edit";
 
@@ -10,7 +46,7 @@ interface RoomModalProps {
   onCancel: () => void;
   onSubmit: (values: RoomFormValues) => void;
   loading?: boolean;
-  initialData?: Room | null; // Changed from initialValues to initialData to match RoomPage.tsx
+  initialData?: Room | null;
 }
 
 export const RoomModal = ({
@@ -21,22 +57,36 @@ export const RoomModal = ({
   loading,
   initialData,
 }: RoomModalProps) => {
+  const { styles } = useStyles();
+
   const getTitle = () => {
     switch (mode) {
       case "create":
-        return "Thêm phòng mới";
+        return (
+          <>
+            <PlusOutlined />
+            <span>Thêm phòng mới</span>
+          </>
+        );
       case "edit":
-        return "Cập nhật phòng";
+        return (
+          <>
+            <EditOutlined />
+            <span>Cập nhật thông tin phòng</span>
+          </>
+        );
     }
   };
+
   return (
     <Modal
       title={getTitle()}
       open={open}
       onCancel={onCancel}
       footer={null}
-      width={700}
+      width={750}
       centered
+      className={styles.modal}
     >
       {(mode === "create" || mode === "edit") && (
         <RoomForm

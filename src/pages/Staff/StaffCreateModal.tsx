@@ -258,6 +258,11 @@ export const StaffCreateModal = forwardRef<
               className={styles.formItem}
               rules={[
                 { required: true, message: "Vui lòng nhập địa chỉ email" },
+                {
+                  pattern: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+                  message:
+                    "Email không được chứa dấu hoặc ký tự đặc biệt không hợp lệ",
+                },
               ]}
             >
               <Input
@@ -274,12 +279,17 @@ export const StaffCreateModal = forwardRef<
               className={styles.formItem}
               rules={[
                 { required: true, message: "Vui lòng nhập số điện thoại" },
+                {
+                  pattern: /^(0[3|5|7|8|9])+([0-9]{8})$/,
+                  message: "Số điện thoại không đúng định dạng",
+                },
               ]}
             >
               <Input
                 prefix={<PhoneOutlined style={{ color: "#bfbfbf" }} />}
-                placeholder="09xx xxx xxx"
+                placeholder="0xxx xxx xxx"
                 className={styles.input}
+                maxLength={10}
               />
             </Form.Item>
           </Col>

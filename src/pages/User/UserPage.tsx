@@ -20,6 +20,7 @@ import {
   Card,
   Col,
   Input,
+  message,
   Popconfirm,
   Row,
   Select,
@@ -96,6 +97,9 @@ export const UserPage: React.FC = () => {
   const handleUpdateUserActive = async (id: number, isActive: boolean) => {
     try {
       await userApi.updateUserActive(id, isActive);
+      message.success(
+        isActive ? "Kích hoạt thành công" : "Ngừng hoạt động thành công",
+      );
       fetchUsers();
     } catch (error) {
       console.error(error);

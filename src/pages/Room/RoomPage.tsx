@@ -36,6 +36,7 @@ import { RoomStatus } from "../../types/room";
 import { useDebounce } from "../../hooks/useDebounce";
 import RoomModal from "./components/RoomModal";
 import RoomDetailModal from "./components/RoomDetailModal";
+import { Pagination } from "../../components/Pagination/Pagination";
 
 const { Title } = Typography;
 const { RangePicker } = DatePicker;
@@ -90,6 +91,10 @@ export const RoomPage: React.FC = () => {
   const [modalLoading, setModalLoading] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailRoom, setDetailRoom] = useState<Room | null>(null);
+  const [pendingStatus, setPendingStatus] = useState<{
+    id: number;
+    status: RoomStatus;
+  } | null>(null);
 
   // States for filters
   const [filters, setFilters] = useState({
@@ -114,7 +119,6 @@ export const RoomPage: React.FC = () => {
     try {
       const res = await roomApi.getRooms();
       setData(res.data);
-      // Giả lập tổng số lượng từ kết quả vì API getRooms chưa hỗ trợ phân trang ở backend
       setPagination((prev) => ({
         ...prev,
         total: res.data.length,
@@ -361,26 +365,70 @@ export const RoomPage: React.FC = () => {
       align: "center",
       render: (floor) => <Tag color="cyan">Tầng {floor}</Tag>,
     },
+    // {
+    //   title: "Trạng thái (Chọn để thay đổi)",
+    //   dataIndex: "status",
+    //   key: "status",
+    //   render: (status: RoomStatus, record: Room) => (
+    //     <Select
+    //       value={status}
+    //       style={{ minWidth: 140 }}
+    //       onChange={(value: RoomStatus) => handleUpdateStatus(record.id, value)}
+    //       variant="borderless"
+    //     >
+    //       {Object.values(RoomStatus).map((status) => {
+    //         const color = STATUS_CONFIG[status];
+    //         return (
+    //           <Select.Option key={status} value={status}>
+    //             <Tag color={color.color}>{color.label}</Tag>
+    //           </Select.Option>
+    //         );
+    //       })}
+    //     </Select>
+    //   ),
+    // },
     {
       title: "Trạng thái (Chọn để thay đổi)",
       dataIndex: "status",
       key: "status",
       render: (status: RoomStatus, record: Room) => (
-        <Select
-          value={status}
-          style={{ minWidth: 140 }}
-          onChange={(value: RoomStatus) => handleUpdateStatus(record.id, value)}
-          variant="borderless"
-        >
-          {Object.values(RoomStatus).map((status) => {
-            const color = STATUS_CONFIG[status];
-            return (
-              <Select.Option key={status} value={status}>
-                <Tag color={color.color}>{color.label}</Tag>
-              </Select.Option>
-            );
-          })}
-        </Select>
+        <>
+          <Select
+            value={status}
+            style={{ minWidth: 140 }}
+            variant="borderless"
+            onChange={(value: RoomStatus) =>
+              setPendingStatus({ id: record.id, status: value })
+            }
+          >
+            {Object.values(RoomStatus).map((s) => {
+              const cfg = STATUS_CONFIG[s];
+              return (
+                <Select.Option key={s} value={s}>
+                  <Tag color={cfg.color}>{cfg.label}</Tag>
+                </Select.Option>
+              );
+            })}
+          </Select>
+
+          <Popconfirm
+            title="Xác nhận thay đổi trạng thái"
+            description={
+              pendingStatus?.id === record.id
+                ? `Chuyển sang "${STATUS_CONFIG[pendingStatus.status].label}"?`
+                : ""
+            }
+            open={pendingStatus?.id === record.id}
+            onConfirm={() => {
+              if (pendingStatus)
+                handleUpdateStatus(pendingStatus.id, pendingStatus.status);
+              setPendingStatus(null);
+            }}
+            onCancel={() => setPendingStatus(null)}
+            okText="Xác nhận"
+            cancelText="Hủy"
+          />
+        </>
       ),
     },
     {
@@ -645,21 +693,20 @@ export const RoomPage: React.FC = () => {
           dataSource={filteredData}
           rowKey="id"
           loading={loading}
-          pagination={{
-            current: pagination.current,
-            pageSize: pagination.pageSize,
-            total: filteredData.length,
-            onChange: (page, pageSize) => {
-              setPagination((prev) => ({ ...prev, current: page, pageSize }));
-            },
-            position: ["bottomCenter"],
-            responsive: true,
-            showSizeChanger: true,
-            pageSizeOptions: ["10", "20", "50", "100"],
-            showTotal: (total, range) =>
-              `${range[0]}-${range[1]} of ${total} items`,
-          }}
+          pagination={false}
           scroll={{ x: "max-content" }}
+        />
+        <Pagination
+          currentPage={pagination.current}
+          pageSize={pagination.pageSize}
+          total={filteredData.length}
+          onChange={({ page, limit }) => {
+            setPagination((prev) => ({
+              ...prev,
+              current: page,
+              pageSize: limit,
+            }));
+          }}
         />
       </Card>
 

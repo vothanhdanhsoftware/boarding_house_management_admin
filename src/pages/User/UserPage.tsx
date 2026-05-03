@@ -33,6 +33,7 @@ import { useEffect, useState, useRef } from "react";
 import { userApi } from "../../api/user.api";
 import { RoleColorMap } from "../../constants";
 import { UserDetailModal, type UserDetailModalRef } from "./UserModalDetail";
+import { Pagination } from "../../components/Pagination/Pagination";
 
 const { Title } = Typography;
 
@@ -112,7 +113,12 @@ export const UserPage: React.FC = () => {
       dataIndex: "stt",
       key: "stt",
       fixed: "left",
-      render: (text, record, index) => <strong>{`#${index + 1}`}</strong>,
+      render: (_, __, index) => {
+        return (
+          pagination.total -
+          (pagination.pageSize * (pagination.current - 1) + index)
+        );
+      },
     },
     {
       title: "Tên người dùng",
@@ -312,18 +318,20 @@ export const UserPage: React.FC = () => {
           dataSource={data}
           rowKey="id"
           loading={loading}
-          pagination={{
-            pageSize: pagination.pageSize,
-            current: pagination.current,
-            total: pagination.total,
-            onChange: (page, pageSize) => {
-              fetchUsers(page, pageSize);
-            },
-            showSizeChanger: true,
-            pageSizeOptions: ["10", "20", "50", "100"],
-            position: ["bottomCenter"],
-          }}
+          pagination={false}
           scroll={{ x: "max-content" }}
+        />
+        <Pagination
+          currentPage={pagination.current}
+          pageSize={pagination.pageSize}
+          total={data.length}
+          onChange={({ page, limit }) => {
+            setPagination((prev) => ({
+              ...prev,
+              current: page,
+              pageSize: limit,
+            }));
+          }}
         />
       </Card>
 

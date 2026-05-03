@@ -106,8 +106,6 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
     }
   };
 
-  console.log("ImageUpload rendering with images:", images);
-
   return (
     <div className="image-upload-container" style={{ marginBottom: 24 }}>
       <div
@@ -167,7 +165,6 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
             {/* Existing Images */}
             {images.map((img) => {
               const fullUrl = getFullUrl(img.url);
-              console.log("Rendering image:", img.id, "Full URL:", fullUrl);
               return (
                 <Col key={img.id} xs={12} sm={8} md={6}>
                   <div

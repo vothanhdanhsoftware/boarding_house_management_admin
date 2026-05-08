@@ -1,4 +1,4 @@
-import { Navigate, createBrowserRouter } from "react-router-dom";
+import { Navigate, Outlet, createBrowserRouter } from "react-router-dom";
 import {
   BarChartOutlined,
   FileDoneOutlined,
@@ -24,6 +24,8 @@ import { StaffPage } from "../pages/Staff/StaffPage";
 import { ProtectedRoute } from "../components/ProtectedRoute";
 import { RoomManagementPage } from "../pages/RoomManagement/RoomManagementPage";
 import { ActivityLogPage } from "../pages/ActivityLog/ActivityLogPage";
+import { ContractPage } from "../pages/Contract/ContractPage";
+import { ContractCreate } from "../pages/Contract/ContractCreate";
 
 export interface Route {
   path?: string;
@@ -101,7 +103,6 @@ export const adminRoutes: Route[] = [
       icon: <ProductOutlined />,
     },
     element: <ServicePage />,
-    permissions: ["service:read"],
   },
   {
     path: "contracts",
@@ -109,11 +110,23 @@ export const adminRoutes: Route[] = [
       title: "Hợp đồng",
       icon: <FileDoneOutlined />,
     },
-    element: (
-      <div className="flex items-center justify-center h-[80vh] w-full">
-        Tính năng đang phát triển...
-      </div>
-    ),
+    element: <Outlet />,
+    children: [
+      {
+        path: "list",
+        meta: {
+          title: "Danh sách hợp đồng",
+        },
+        element: <ContractPage />,
+      },
+      {
+        path: "create",
+        meta: {
+          title: "Tạo hợp đồng",
+        },
+        element: <ContractCreate />,
+      },
+    ],
   },
   {
     path: "chat",
@@ -180,7 +193,6 @@ export const router = createBrowserRouter([
     ),
     children: adminRoutes,
   },
-
   {
     path: "/login",
     element: <LoginPage />,

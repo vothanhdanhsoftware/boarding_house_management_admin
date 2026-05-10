@@ -21,4 +21,7 @@ export const contractApi = {
         gender?: string;
         note?: string;
     }) => request.post("/contract/tenant", data),
+    
+    uploadSignature: (data: { contractId: number; tenantSignatureUrl: string }) =>
+        request.post("/contract/upload-signature", data),
 };

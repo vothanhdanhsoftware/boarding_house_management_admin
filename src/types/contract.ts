@@ -18,7 +18,7 @@ export interface Contract {
     tenantId: number;
     staffId?: number;
     startDate: string;
-    endDate: string;
+    endDcate: string;
     actualEndDate?: string;
     durationMonths: number;
     monthlyRent: number;
@@ -49,6 +49,9 @@ export interface CreateContractRequest {
     contractFileUrl?: string;
     terms?: string;
     note?: string;
+    services: {
+        serviceId: number;
+    }[];
 }
 
 export interface ContractQuery {

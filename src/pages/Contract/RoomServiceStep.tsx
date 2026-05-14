@@ -325,6 +325,7 @@ export const RoomServiceStep: React.FC<Props> = ({
             >
               <Select
                 className="h-12 w-full border-gray-100 bg-gray-50/50 hover:bg-white hover:border-indigo-300 focus:bg-white transition-all rounded-2xl"
+                placeholder="Chọn ngày thanh toán"
                 options={Array.from({ length: 31 }, (_, i) => ({
                   value: i + 1,
                   label: `Ngày ${i + 1}`,

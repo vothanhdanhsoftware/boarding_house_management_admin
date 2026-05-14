@@ -1,7 +1,6 @@
 import {
   Button,
   Card,
-  Input,
   message,
   Space,
   Table,
@@ -16,47 +15,43 @@ import {
 } from "antd";
 import {
   PlusOutlined,
-  SearchOutlined,
   EditOutlined,
   DeleteOutlined,
   EyeOutlined,
-  ReloadOutlined,
-  FilterOutlined,
   DownloadOutlined,
   PauseOutlined,
   PlayCircleOutlined,
 } from "@ant-design/icons";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { tenantApi } from "../../api/tenant.api";
 import { TenantStatus } from "../../types/tenant";
 import type { Tenant } from "../../types/tenant";
 import {
   TenantCreateModal,
   type TenantCreateModalRef,
-} from "./components/TenantCreateModal";
-import {
-  TenantEditModal,
-  type TenantEditModalRef,
-} from "./components/TenantEditModal";
+} from "./TenantCreateModal";
+import { TenantEditModal, type TenantEditModalRef } from "./TenantEditModal";
 import {
   TenantModalDetail,
   type TenantModalDetailRef,
-} from "./components/TenantModalDetail";
+} from "./TenantModalDetail";
 import { Pagination } from "../../components/Pagination/Pagination";
 import { useDebounce } from "../../hooks/useDebounce";
 import { formatDate, formatDateTime } from "../../utils/dataFormat";
 import type { ColumnsType } from "antd/es/table";
+import { SearchInput } from "../../components/common/SearchInput";
+import { AdvancedFilterButton } from "../../components/common/AdvancedFilterButton";
+import { ResetButton } from "../../components/common/ResetButton";
 
 const { Title } = Typography;
 const { RangePicker } = DatePicker;
 
 const TenantPage = () => {
-  const [data, setData] = useState<Tenant[]>([]);
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 10,
-    total: 0,
   });
 
   const [filters, setFilters] = useState({
@@ -73,50 +68,42 @@ const TenantPage = () => {
   const editModalRef = useRef<TenantEditModalRef>(null);
   const detailModalRef = useRef<TenantModalDetailRef>(null);
 
-  const fetchTenants = useCallback(
-    async (page = pagination.current, limit = pagination.pageSize) => {
-      setLoading(true);
-      try {
-        let createdAt = undefined;
-        if (filters.createdAt) {
-          createdAt = `${filters.createdAt[0].toISOString()}to${filters.createdAt[1].toISOString()}`;
-        }
-
-        const res = await tenantApi.getTenants({
-          page,
-          limit,
-          search: debouncedSearch,
-          status: filters.status || undefined,
-          gender: filters.gender || undefined,
-          createdAt: createdAt || undefined,
-        });
-        setData(res.data);
-        setPagination((prev) => ({
-          ...prev,
-          total: res.total,
-          current: page,
-          pageSize: limit,
-        }));
-      } catch (error) {
-        console.error(error);
-        message.error("Không thể tải danh sách khách thuê");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [
+  const { data: tenantData, isLoading } = useQuery({
+    queryKey: [
+      "tenants",
       pagination.current,
       pagination.pageSize,
       debouncedSearch,
       filters.status,
       filters.gender,
-      filters.createdAt,
+      filters.createdAt?.[0]?.toISOString(),
+      filters.createdAt?.[1]?.toISOString(),
     ],
-  );
+    queryFn: async () => {
+      let createdAt = undefined;
+      if (filters.createdAt) {
+        createdAt = `${filters.createdAt[0].toISOString()}to${filters.createdAt[1].toISOString()}`;
+      }
 
-  useEffect(() => {
-    fetchTenants(1);
-  }, [debouncedSearch, filters.status, filters.gender, filters.createdAt]);
+      const res = await tenantApi.getTenants({
+        page: pagination.current,
+        limit: pagination.pageSize,
+        search: debouncedSearch,
+        status: filters.status || undefined,
+        gender: filters.gender || undefined,
+        createdAt: createdAt || undefined,
+      });
+      return res;
+    },
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const tenants = tenantData?.data || [];
+  const total = tenantData?.total || 0;
+
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["tenants"] });
+  };
 
   const handleResetFilters = () => {
     setFilters({
@@ -125,13 +112,14 @@ const TenantPage = () => {
       gender: "",
       createdAt: null,
     });
+    setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
   const handleDelete = async (id: number) => {
     try {
       await tenantApi.deleteTenant(id);
       message.success("Xóa khách thuê thành công");
-      fetchTenants();
+      handleRefresh();
     } catch (error) {
       console.error(error);
       message.error("Xóa khách thuê thất bại");
@@ -149,7 +137,7 @@ const TenantPage = () => {
           : TenantStatus.ACTIVE;
       await tenantApi.updateStatus(id, newStatus);
       message.success("Cập nhật trạng thái thành công");
-      fetchTenants();
+      handleRefresh();
     } catch (error) {
       console.error(error);
       message.error("Cập nhật trạng thái thất bại");
@@ -164,9 +152,7 @@ const TenantPage = () => {
       align: "center",
       fixed: "left",
       render: (_, __, index: number) =>
-        pagination.total -
-        (pagination.current - 1) * pagination.pageSize -
-        index,
+        total - (pagination.current - 1) * pagination.pageSize - index,
     },
     {
       title: "Họ và tên",
@@ -306,37 +292,22 @@ const TenantPage = () => {
       <Card className="mb-4 shadow-sm border-0 rounded-2xl">
         <Row gutter={[16, 16]} align="bottom">
           <Col xs={24} sm={12} md={8} lg={10}>
-            <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-              Tìm kiếm
-            </p>
-            <Input
-              placeholder="Tìm kiếm tên, số điện thoại, CMND..."
-              prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
+            <SearchInput
               value={filters.search}
-              className="w-full h-12 rounded-2xl border-slate-100 shadow-sm"
-              onChange={(e) =>
-                setFilters({ ...filters, search: e.target.value })
-              }
-              allowClear
+              onChange={(value) => {
+                setFilters({ ...filters, search: value });
+                setPagination((prev) => ({ ...prev, current: 1 }));
+              }}
+              placeholder="Tìm kiếm tên, số điện thoại, CMND..."
             />
           </Col>
           <Col xs={24} sm={12} md={8} lg={14}>
-            <Space size="middle" className="h-12 flex items-end">
-              <Button
-                type={showAdvancedFilters ? "primary" : "default"}
-                icon={<FilterOutlined />}
+            <Space wrap>
+              <AdvancedFilterButton
+                showAdvancedFilters={showAdvancedFilters}
                 onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
-              >
-                Bộ lọc nâng cao
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={handleResetFilters}
-                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
-              >
-                Làm mới
-              </Button>
+              />
+              <ResetButton onClick={handleResetFilters} />
             </Space>
           </Col>
 
@@ -442,9 +413,9 @@ const TenantPage = () => {
       >
         <Table
           columns={columns}
-          dataSource={data}
+          dataSource={tenants}
           rowKey="id"
-          loading={loading}
+          loading={isLoading}
           pagination={false}
           scroll={{ x: "max-content" }}
           style={{ borderRadius: "8px" }}
@@ -453,13 +424,19 @@ const TenantPage = () => {
         <Pagination
           currentPage={pagination.current}
           pageSize={pagination.pageSize}
-          total={pagination.total}
-          onChange={({ page, limit }) => fetchTenants(page, limit)}
+          total={total}
+          onChange={({ page, limit }) => {
+            setPagination((prev) => ({
+              ...prev,
+              current: page,
+              pageSize: limit,
+            }));
+          }}
         />
       </Card>
 
-      <TenantCreateModal ref={createModalRef} onSuccess={fetchTenants} />
-      <TenantEditModal ref={editModalRef} onSuccess={fetchTenants} />
+      <TenantCreateModal ref={createModalRef} onSuccess={handleRefresh} />
+      <TenantEditModal ref={editModalRef} onSuccess={handleRefresh} />
       <TenantModalDetail ref={detailModalRef} />
     </div>
   );

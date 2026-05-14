@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import "./variables.css";
+@import "./base.css";
+@import "./scrollbar.css";
+@import "./animations.css";
+@import "./antd.css";

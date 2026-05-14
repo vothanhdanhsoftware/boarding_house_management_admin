@@ -4,8 +4,6 @@ import {
   EyeOutlined,
   PauseOutlined,
   PlayCircleOutlined,
-  FilterOutlined,
-  ReloadOutlined,
   PlusOutlined,
   DownloadOutlined,
 } from "@ant-design/icons";
@@ -15,7 +13,6 @@ import {
   Card,
   Col,
   DatePicker,
-  Input,
   message,
   Popconfirm,
   Row,
@@ -25,7 +22,8 @@ import {
   Tag,
   Typography,
 } from "antd";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { staffApi } from "../../api/staff.api";
 import {
   StaffPositionLabel,
@@ -43,16 +41,18 @@ import { useDebounce } from "../../hooks/useDebounce";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { Pagination } from "../../components/Pagination/Pagination";
+import { SearchInput } from "../../components/common/SearchInput";
+import { AdvancedFilterButton } from "../../components/common/AdvancedFilterButton";
+import { ResetButton } from "../../components/common/ResetButton";
 
 const { Title } = Typography;
 const { RangePicker } = DatePicker;
 
 export const StaffPage: React.FC = () => {
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
   const createModalRef = useRef<StaffCreateModalRef>(null);
   const detailModalRef = useRef<StaffDetailModalRef>(null);
   const editModalRef = useRef<StaffEditModalRef>(null);
-  const [data, setData] = useState<Staff[]>([]);
   const [filters, setFilters] = useState({
     search: "",
     status: "",
@@ -65,24 +65,31 @@ export const StaffPage: React.FC = () => {
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 10,
-    total: 0,
   });
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
-  const fetchStaffs = async (
-    page = pagination.current,
-    limit = pagination.pageSize,
-  ) => {
-    setLoading(true);
-    try {
+  const { data: staffData, isLoading } = useQuery({
+    queryKey: [
+      "staffs",
+      pagination.current,
+      pagination.pageSize,
+      debounceSearch,
+      filters.status,
+      filters.position,
+      filters.startDate?.toISOString(),
+      filters.endDate?.toISOString(),
+      filters.createdAt?.[0]?.toISOString(),
+      filters.createdAt?.[1]?.toISOString(),
+    ],
+    queryFn: async () => {
       let createdAt = undefined;
       if (filters.createdAt) {
         createdAt = `${filters.createdAt[0].toISOString()}to${filters.createdAt[1].toISOString()}`;
       }
 
       const res = await staffApi.getStaff({
-        page,
-        limit,
+        page: pagination.current,
+        limit: pagination.pageSize,
         search: debounceSearch,
         status: filters.status || undefined,
         position: filters.position || undefined,
@@ -90,43 +97,17 @@ export const StaffPage: React.FC = () => {
         endDate: filters.endDate?.toISOString() || undefined,
         createdAt: createdAt || undefined,
       });
-      setData(res.data);
-      setPagination((prev) => ({
-        ...prev,
-        current: res.page,
-        total: res.total,
-        pageSize: res.limit,
-      }));
-    } catch (error) {
-      console.error(error);
+      return res;
+    },
+    staleTime: 1000 * 60 * 5,
+  });
 
-      const errResponse = error?.response?.data;
+  const staffs = staffData?.data || [];
+  const total = staffData?.total || 0;
 
-      if (Array.isArray(errResponse?.message)) {
-        const fieldErrors = errResponse?.message.map((err) => ({
-          name: err.property,
-          errors: err.message,
-        }));
-
-        editModalRef.current?.setFields(fieldErrors);
-      } else {
-        message.error(errResponse?.message || "Có lỗi xảy ra");
-      }
-    } finally {
-      setLoading(false);
-    }
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["staffs"] });
   };
-
-  useEffect(() => {
-    fetchStaffs(1);
-  }, [
-    debounceSearch,
-    filters.status,
-    filters.position,
-    filters.startDate,
-    filters.endDate,
-    filters.createdAt,
-  ]);
 
   // Reset filter
   const handleResetFilters = () => {
@@ -138,6 +119,7 @@ export const StaffPage: React.FC = () => {
       endDate: null,
       createdAt: null,
     });
+    setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
   // Handle update user active
@@ -145,7 +127,7 @@ export const StaffPage: React.FC = () => {
     try {
       await staffApi.updateStaffStatus(id, status);
       message.success("Cập nhật trạng thái thành công");
-      fetchStaffs();
+      handleRefresh();
     } catch (error) {
       console.error(error);
       message.error("Cập nhật trạng thái thất bại");
@@ -204,7 +186,7 @@ export const StaffPage: React.FC = () => {
       };
     });
 
-    data.forEach((item, index) => {
+    staffs.forEach((item, index) => {
       worksheet.addRow([
         index + 1,
         item.fullName,
@@ -241,9 +223,7 @@ export const StaffPage: React.FC = () => {
       key: "stt",
       fixed: "left",
       render: (_, __, index: number) =>
-        pagination.total -
-        (pagination.current - 1) * pagination.pageSize -
-        index,
+        total - (pagination.current - 1) * pagination.pageSize - index,
     },
     {
       title: "Tên nhân viên",
@@ -459,37 +439,22 @@ export const StaffPage: React.FC = () => {
       <Card className="mb-4 shadow-sm border-0 rounded-2xl">
         <Row gutter={[16, 16]} align="bottom">
           <Col xs={24} sm={12} md={8} lg={10}>
-            <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-              Tìm kiếm
-            </p>
-            <Input
-              placeholder="Tìm kiếm tên, CCCD, số điện thoại..."
+            <SearchInput
               value={filters.search}
-              className="w-full h-12 rounded-2xl border-slate-100 shadow-sm"
-              onChange={(e) =>
-                setFilters({ ...filters, search: e.target.value })
-              }
-              allowClear
-              prefix={<FilterOutlined className="text-slate-400" />}
+              onChange={(value) => {
+                setFilters({ ...filters, search: value });
+                setPagination((prev) => ({ ...prev, current: 1 }));
+              }}
+              placeholder="Tìm kiếm tên, CCCD, số điện thoại..."
             />
           </Col>
           <Col xs={24} sm={12} md={8} lg={14}>
-            <Space size="middle" className="h-12 flex items-end">
-              <Button
-                type={showAdvancedFilters ? "primary" : "default"}
-                icon={<FilterOutlined />}
+            <Space wrap>
+              <AdvancedFilterButton
+                showAdvancedFilters={showAdvancedFilters}
                 onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
-              >
-                Bộ lọc nâng cao
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={handleResetFilters}
-                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
-              >
-                Làm mới
-              </Button>
+              />
+              <ResetButton onClick={handleResetFilters} />
             </Space>
           </Col>
 
@@ -624,16 +589,16 @@ export const StaffPage: React.FC = () => {
       >
         <Table
           columns={columns}
-          dataSource={data}
+          dataSource={staffs}
           rowKey="id"
-          loading={loading}
+          loading={isLoading}
           pagination={false}
           scroll={{ x: "max-content" }}
         />
         <Pagination
           currentPage={pagination.current}
           pageSize={pagination.pageSize}
-          total={data.length}
+          total={total}
           onChange={({ page, limit }) => {
             setPagination((prev) => ({
               ...prev,
@@ -644,9 +609,9 @@ export const StaffPage: React.FC = () => {
         />
       </Card>
 
-      <StaffCreateModal ref={createModalRef} onSuccess={fetchStaffs} />
+      <StaffCreateModal ref={createModalRef} onSuccess={handleRefresh} />
       <StaffDetailModal modalRef={detailModalRef} />
-      <StaffEditModal ref={editModalRef} onSuccess={fetchStaffs} />
+      <StaffEditModal ref={editModalRef} onSuccess={handleRefresh} />
     </div>
   );
 };

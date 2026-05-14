@@ -34,6 +34,7 @@ import {
   ServiceDetailModal,
   type ServiceDetailModalRef,
 } from "./ServiceModalDetail";
+import { Pagination } from "../../components/Pagination/Pagination";
 
 const { Title } = Typography;
 
@@ -48,12 +49,35 @@ export const ServicePage: React.FC = () => {
     unit: undefined as ServiceUnit | undefined,
   });
   const debouncedSearch = useDebounce(filters.search, 500);
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 10,
+    total: 0,
+  });
 
-  const fetchServices = async () => {
+  const fetchServices = async ({
+    page,
+    limit,
+    filters,
+  }: {
+    page: number;
+    limit: number;
+    filters: {
+      search: string;
+      type: ServiceType | undefined;
+      unit: ServiceUnit | undefined;
+    };
+  }) => {
     setLoading(true);
     try {
-      const res = await serviceApi.getServices();
+      const res = await serviceApi.getServices({ page, limit, ...filters });
       setData(res.data);
+      setPagination((prev) => ({
+        ...prev,
+        current: res.page,
+        total: res.total,
+        pageSize: res.limit,
+      }));
     } catch (error) {
       console.error(error);
       message.error("Không thể tải danh sách dịch vụ");
@@ -63,8 +87,12 @@ export const ServicePage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchServices();
-  }, []);
+    fetchServices({
+      page: pagination.current,
+      limit: pagination.pageSize,
+      filters,
+    });
+  }, [debouncedSearch, filters.type, filters.unit]);
 
   // Lọc data
   const filteredData = useMemo(() => {
@@ -84,7 +112,11 @@ export const ServicePage: React.FC = () => {
       type: undefined,
       unit: undefined,
     });
-    fetchServices();
+    fetchServices({
+      page: pagination.current,
+      limit: pagination.pageSize,
+      filters: { search: "", type: undefined, unit: undefined },
+    });
   };
 
   // Handle update status
@@ -93,7 +125,11 @@ export const ServicePage: React.FC = () => {
       setLoading(true);
       await serviceApi.updateServiceStatus(id);
       message.success("Cập nhật trạng thái thành công");
-      fetchServices();
+      fetchServices({
+        page: pagination.current,
+        limit: pagination.pageSize,
+        filters,
+      });
     } catch (error) {
       console.error(error);
       message.error(error.message);
@@ -108,7 +144,11 @@ export const ServicePage: React.FC = () => {
       setLoading(true);
       await serviceApi.deleteService(id);
       message.success("Xóa dịch vụ thành công");
-      fetchServices();
+      fetchServices({
+        page: pagination.current,
+        limit: pagination.pageSize,
+        filters,
+      });
     } catch (error) {
       console.error(error);
       message.error(error.message);
@@ -346,12 +386,34 @@ export const ServicePage: React.FC = () => {
           dataSource={filteredData}
           rowKey="id"
           loading={loading}
-          pagination={{ pageSize: 10, position: ["bottomCenter"] }}
+          pagination={false}
           scroll={{ x: "max-content" }}
+        />
+        <Pagination
+          currentPage={pagination.current}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onChange={({ page, limit }) => {
+            setPagination((prev) => ({
+              ...prev,
+              current: page,
+              pageSize: limit,
+            }));
+            fetchServices({ page, limit, filters });
+          }}
         />
       </Card>
 
-      <ServiceModal ref={modalRef} onSubmitOk={fetchServices} />
+      <ServiceModal
+        ref={modalRef}
+        onSubmitOk={() =>
+          fetchServices({
+            page: pagination.current,
+            limit: pagination.pageSize,
+            filters,
+          })
+        }
+      />
       <ServiceDetailModal modalRef={detailModalRef} />
     </div>
   );

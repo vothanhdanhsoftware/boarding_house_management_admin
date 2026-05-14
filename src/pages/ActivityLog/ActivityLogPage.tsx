@@ -30,6 +30,7 @@ import { formatDateTime } from "../../utils/dataFormat";
 import { useDebounce } from "../../hooks/useDebounce";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
+import { Pagination } from "../../components/Pagination/Pagination";
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -86,10 +87,7 @@ export const ActivityLogPage: React.FC = () => {
   });
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
-  const fetchLogs = async (
-    page = pagination.current,
-    limit = pagination.pageSize,
-  ) => {
+  const fetchLogs = async (page = 1, limit = 10) => {
     setLoading(true);
     try {
       const res = await auditLogApi.getAuditLogs({
@@ -354,21 +352,21 @@ export const ActivityLogPage: React.FC = () => {
           dataSource={data}
           rowKey="id"
           loading={loading}
-          pagination={{
-            current: pagination.current,
-            pageSize: pagination.pageSize,
-            total: pagination.total,
-            onChange: (page, pageSize) => {
-              setPagination((prev) => ({ ...prev, current: page, pageSize }));
-              fetchLogs(page, pageSize);
-            },
-            position: ["bottomCenter"],
-            showSizeChanger: true,
-            pageSizeOptions: ["10", "20", "50", "100"],
-            showTotal: (total, range) =>
-              `${range[0]}-${range[1]} of ${total} items`,
-          }}
+          pagination={false}
           scroll={{ x: "max-content" }}
+        />
+        <Pagination
+          currentPage={pagination.current}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onChange={({ page, limit }) => {
+            setPagination((prev) => ({
+              ...prev,
+              current: page,
+              pageSize: limit,
+            }));
+            fetchLogs(page, limit);
+          }}
         />
       </Card>
     </div>

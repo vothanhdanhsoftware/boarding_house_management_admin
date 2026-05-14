@@ -23,12 +23,12 @@ import {
   CalendarOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { type Room, RoomStatus } from "../../../types/room";
+import { type Room, RoomStatus } from "../../types/room";
 import dayjs from "dayjs";
 import { createStyles } from "antd-style";
-import { formatDateTime } from "../../../utils/dataFormat";
-import { ImageUpload } from "../../../components/Upload/ImageUpload";
-import { formatCurrency } from "../../../utils/helper";
+import { formatDateTime } from "../../utils/dataFormat";
+import { ImageUpload } from "../../components/Upload/ImageUpload";
+import { formatCurrency } from "../../utils/helper";
 
 const { Title, Text } = Typography;
 

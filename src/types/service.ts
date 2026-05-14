@@ -54,3 +54,11 @@ export interface UpdateServiceRequest {
     unitPrice?: number;
     description?: string;
 }
+
+export interface ServiceQueryRequest {
+    search?: string;
+    type?: ServiceType;
+    unit?: ServiceUnit;
+    page?: number;
+    limit?: number;
+}

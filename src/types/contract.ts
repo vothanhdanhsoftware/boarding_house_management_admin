@@ -1,12 +1,14 @@
-import type { Room } from "./room";
 import type { Tenant } from "./tenant";
 import type { Staff } from "./staff";
+import type { User } from "./user";
+import type { Room } from "./room";
 
 export const ContractStatus = {
+    DRAFT: "DRAFT",
+    PENDING: "PENDING",
     ACTIVE: "ACTIVE",
     EXPIRED: "EXPIRED",
     TERMINATED: "TERMINATED",
-    CANCELLED: "CANCELLED",
 } as const;
 
 export type ContractStatus = (typeof ContractStatus)[keyof typeof ContractStatus];
@@ -18,7 +20,7 @@ export interface Contract {
     tenantId: number;
     staffId?: number;
     startDate: string;
-    endDcate: string;
+    endDate: string;
     actualEndDate?: string;
     durationMonths: number;
     monthlyRent: number;
@@ -35,6 +37,9 @@ export interface Contract {
     room?: Room;
     tenant?: Tenant;
     staff?: Staff;
+    creator?: User;
+    updater?: User;
+    deleter?: User;
 }
 
 export interface CreateContractRequest {
@@ -59,4 +64,8 @@ export interface ContractQuery {
     limit?: number;
     search?: string;
     status?: ContractStatus;
+    roomId?: number;
+    tenantId?: number;
+    fromDate?: string;
+    toDate?: string;
 }

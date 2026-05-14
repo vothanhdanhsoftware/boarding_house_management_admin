@@ -12,11 +12,11 @@ import {
   SaveOutlined,
   CloseOutlined,
 } from "@ant-design/icons";
-import type { RoomFormValues, RoomImage } from "../../../types/room";
+import type { RoomFormValues, RoomImage } from "../../types/room";
 import { useEffect } from "react";
 import { createStyles } from "antd-style";
-import { ImageUpload } from "../../../components/Upload/ImageUpload";
-import { roomApi } from "../../../api/room.api";
+import { ImageUpload } from "../../components/Upload/ImageUpload";
+import { roomApi } from "../../api/room.api";
 
 const useStyles = createStyles(({ token, css }) => ({
   container: css`

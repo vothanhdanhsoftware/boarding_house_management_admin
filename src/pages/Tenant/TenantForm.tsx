@@ -23,7 +23,7 @@ import { createStyles } from "antd-style";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import type { UploadFile } from "antd";
-import { uploadApi } from "../../../api/upload.api";
+import { uploadApi } from "../../api/upload.api";
 
 const useStyles = createStyles(() => ({
   formItem: {
@@ -68,7 +68,7 @@ const useStyles = createStyles(() => ({
 }));
 
 import type { FormInstance } from "antd";
-import type { Tenant } from "../../../types/tenant";
+import type { Tenant } from "../../types/tenant";
 
 interface TenantFormProps {
   form: FormInstance;

@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   EditOutlined,
   DeleteOutlined,
   EyeOutlined,
-  FilterOutlined,
-  ReloadOutlined,
   PlusOutlined,
   DownloadOutlined,
   CheckCircleOutlined,
@@ -34,9 +33,12 @@ import { roomApi } from "../../api/room.api";
 import type { Room, RoomFormValues } from "../../types/room";
 import { RoomStatus } from "../../types/room";
 import { useDebounce } from "../../hooks/useDebounce";
-import RoomModal from "./components/RoomModal";
-import RoomDetailModal from "./components/RoomDetailModal";
+import RoomModal from "./RoomModal";
+import RoomDetailModal from "./RoomDetailModal";
 import { Pagination } from "../../components/Pagination/Pagination";
+import { SearchInput } from "../../components/common/SearchInput";
+import { AdvancedFilterButton } from "../../components/common/AdvancedFilterButton";
+import { ResetButton } from "../../components/common/ResetButton";
 
 const { Title } = Typography;
 const { RangePicker } = DatePicker;
@@ -82,8 +84,7 @@ const STATUS_CONFIG: Record<
 };
 
 export const RoomPage: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<Room[]>([]);
+  const queryClient = useQueryClient();
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
@@ -108,35 +109,29 @@ export const RoomPage: React.FC = () => {
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 10,
-    total: 0,
   });
 
   const debouncedSearch = useDebounce(filters.search, 500);
   const debouncedTenant = useDebounce(filters.tenant, 500);
 
-  const fetchRooms = async () => {
-    setLoading(true);
-    try {
+  const { data: roomData, isLoading } = useQuery<Room[]>({
+    queryKey: ["rooms"],
+    queryFn: async () => {
       const res = await roomApi.getRooms();
-      setData(res.data);
-      setPagination((prev) => ({
-        ...prev,
-        total: res.data.length,
-      }));
-    } catch (error) {
-      console.error(error);
-      message.error("Không thể tải danh sách phòng");
-    } finally {
-      setLoading(false);
-    }
+      return res.data;
+    },
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const data = roomData || [];
+  const totalRooms = data.length;
+
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["rooms"] });
   };
 
-  useEffect(() => {
-    fetchRooms();
-  }, []);
-
   const floors = useMemo(
-    () => [...new Set(data.map((r) => r.floor))].sort((a, b) => a - b),
+    () => [...new Set(data.map((r) => r.floor))] as number[],
     [data],
   );
 
@@ -167,6 +162,11 @@ export const RoomPage: React.FC = () => {
     });
   }, [data, debouncedSearch, filters, debouncedTenant]);
 
+  const paginatedData = useMemo(() => {
+    const startIndex = (pagination.current - 1) * pagination.pageSize;
+    return filteredData.slice(startIndex, startIndex + pagination.pageSize);
+  }, [filteredData, pagination.current, pagination.pageSize]);
+
   const handleResetFilters = () => {
     setFilters({
       search: "",
@@ -182,7 +182,7 @@ export const RoomPage: React.FC = () => {
     try {
       await roomApi.deleteRoom(id);
       message.success("Xóa phòng thành công");
-      fetchRooms();
+      handleRefresh();
     } catch (error) {
       console.error(error);
     }
@@ -192,7 +192,7 @@ export const RoomPage: React.FC = () => {
     try {
       await roomApi.updateRoomStatus(id, status);
       message.success("Cập nhật trạng thái phòng thành công");
-      fetchRooms();
+      handleRefresh();
     } catch (error) {
       console.error(error);
     }
@@ -233,7 +233,7 @@ export const RoomPage: React.FC = () => {
       try {
         const res = await roomApi.getRoomById(selectedRoom.id);
         setSelectedRoom(res);
-        fetchRooms();
+        handleRefresh();
       } catch (error) {
         console.error(error);
       }
@@ -245,7 +245,7 @@ export const RoomPage: React.FC = () => {
       try {
         const res = await roomApi.getRoomById(detailRoom.id);
         setDetailRoom(res);
-        fetchRooms();
+        handleRefresh();
       } catch (error) {
         console.error(error);
       }
@@ -272,7 +272,6 @@ export const RoomPage: React.FC = () => {
         .createRoom(payload)
         .then(() => {
           message.success("Tạo phòng thành công");
-          fetchRooms();
           handleClose();
         })
         .catch((error) => {
@@ -286,7 +285,6 @@ export const RoomPage: React.FC = () => {
         .updateRoom(selectedRoom.id, payload)
         .then(() => {
           message.success("Cập nhật phòng thành công");
-          fetchRooms();
           handleClose();
         })
         .catch((error) => {
@@ -333,9 +331,7 @@ export const RoomPage: React.FC = () => {
       fixed: "left",
       width: 60,
       render: (_, __, index) =>
-        pagination.total -
-        (pagination.current - 1) * pagination.pageSize -
-        index,
+        totalRooms - (pagination.current - 1) * pagination.pageSize - index,
     },
     {
       title: "Mã phòng",
@@ -365,28 +361,6 @@ export const RoomPage: React.FC = () => {
       align: "center",
       render: (floor) => <Tag color="cyan">Tầng {floor}</Tag>,
     },
-    // {
-    //   title: "Trạng thái (Chọn để thay đổi)",
-    //   dataIndex: "status",
-    //   key: "status",
-    //   render: (status: RoomStatus, record: Room) => (
-    //     <Select
-    //       value={status}
-    //       style={{ minWidth: 140 }}
-    //       onChange={(value: RoomStatus) => handleUpdateStatus(record.id, value)}
-    //       variant="borderless"
-    //     >
-    //       {Object.values(RoomStatus).map((status) => {
-    //         const color = STATUS_CONFIG[status];
-    //         return (
-    //           <Select.Option key={status} value={status}>
-    //             <Tag color={color.color}>{color.label}</Tag>
-    //           </Select.Option>
-    //         );
-    //       })}
-    //     </Select>
-    //   ),
-    // },
     {
       title: "Trạng thái (Chọn để thay đổi)",
       dataIndex: "status",
@@ -541,37 +515,22 @@ export const RoomPage: React.FC = () => {
       <Card className="mb-4 shadow-sm border-0 rounded-2xl">
         <Row gutter={[16, 16]} align="bottom">
           <Col xs={24} sm={12} md={8} lg={10}>
-            <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-              Tìm kiếm
-            </p>
-            <Input
-              placeholder="Tìm kiếm theo số phòng..."
+            <SearchInput
               value={filters.search}
-              className="w-full h-12 rounded-2xl border-slate-100 shadow-sm"
-              onChange={(e) =>
-                setFilters({ ...filters, search: e.target.value })
-              }
-              allowClear
-              prefix={<FilterOutlined className="text-slate-400" />}
+              onChange={(value) => {
+                setFilters({ ...filters, search: value });
+                setPagination((prev) => ({ ...prev, current: 1 }));
+              }}
+              placeholder="Tìm kiếm theo mã phòng"
             />
           </Col>
           <Col xs={24} sm={12} md={8} lg={14}>
-            <Space size="middle" className="h-12 flex items-end">
-              <Button
-                type={showAdvancedFilters ? "primary" : "default"}
-                icon={<FilterOutlined />}
+            <Space wrap>
+              <AdvancedFilterButton
+                showAdvancedFilters={showAdvancedFilters}
                 onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
-              >
-                Bộ lọc nâng cao
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={handleResetFilters}
-                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
-              >
-                Làm mới
-              </Button>
+              />
+              <ResetButton onClick={handleResetFilters} />
             </Space>
           </Col>
 
@@ -690,9 +649,9 @@ export const RoomPage: React.FC = () => {
       >
         <Table
           columns={columns}
-          dataSource={filteredData}
+          dataSource={paginatedData}
           rowKey="id"
-          loading={loading}
+          loading={isLoading}
           pagination={false}
           scroll={{ x: "max-content" }}
         />

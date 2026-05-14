@@ -1,7 +1,6 @@
 import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  SearchOutlined,
   BellOutlined,
   TranslationOutlined,
   MoonOutlined,
@@ -12,7 +11,6 @@ import {
 import {
   Breadcrumb,
   Layout,
-  Input,
   Badge,
   Button,
   Space,
@@ -24,6 +22,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAppConfig } from "../../provider/AppConfigProvider";
 import { adminRoutes } from "../../router/index";
 import { useMemo } from "react";
+import { useAuthStore } from "../../stores/auth.store";
 
 const { Header } = Layout;
 
@@ -38,6 +37,7 @@ export default function Navbar({
   const navigate = useNavigate();
   const { themeMode, toggleTheme, language, setLanguage } = useAppConfig();
   const { token } = antdTheme.useToken();
+  const { user } = useAuthStore();
 
   const breadcrumbs = useMemo(() => {
     const paths = location.pathname.split("/").filter(Boolean);
@@ -121,15 +121,6 @@ export default function Navbar({
       </Space>
 
       <Space size="large">
-        <Input
-          prefix={
-            <SearchOutlined style={{ color: token.colorTextPlaceholder }} />
-          }
-          placeholder="Tìm kiếm..."
-          variant="filled"
-          style={{ width: 200, borderRadius: 20 }}
-        />
-
         <Badge count={5} size="small">
           <Button
             type="text"
@@ -160,7 +151,7 @@ export default function Navbar({
               style={{ backgroundColor: token.colorPrimary }}
             />
             <span style={{ fontWeight: 500, color: token.colorText }}>
-              Admin User
+              {user?.username || "Admin User"}
             </span>
           </Space>
         </Dropdown>

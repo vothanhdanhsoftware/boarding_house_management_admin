@@ -22,8 +22,8 @@ import {
   FileTextOutlined,
 } from "@ant-design/icons";
 import { useImperativeHandle, useState, forwardRef } from "react";
-import type { Tenant } from "../../../types/tenant";
-import { formatDate } from "../../../utils/dataFormat";
+import type { Tenant } from "../../types/tenant";
+import { formatDate } from "../../utils/dataFormat";
 import { createStyles } from "antd-style";
 
 const { Text } = Typography;

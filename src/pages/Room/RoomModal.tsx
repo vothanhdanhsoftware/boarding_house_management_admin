@@ -1,6 +1,6 @@
 import { Modal } from "antd";
 import { PlusOutlined, EditOutlined } from "@ant-design/icons";
-import type { Room, RoomFormValues } from "../../../types/room";
+import type { Room, RoomFormValues } from "../../types/room";
 import { RoomForm } from "./RoomForm";
 import { createStyles } from "antd-style";
 

@@ -1,17 +1,38 @@
-import { Layout } from "antd";
+import { Layout, Drawer } from "antd";
 import { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "../layouts/components/Navbar";
 import Sidebar from "../layouts/components/SideBar";
 import { usePermissionStore } from "../stores/permission.store";
 import { useAuthStore } from "../stores/auth.store";
+import { useIsMobile } from "../hooks/useIsMobile";
 
 const { Content } = Layout;
 
 export default function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const isMobile = useIsMobile();
 
-  const toggle = () => setCollapsed(!collapsed);
+  const location = useLocation();
+  const [prevPath, setPrevPath] = useState(location.pathname);
+  const [prevIsMobile, setPrevIsMobile] = useState(isMobile);
+
+  // Chuẩn React 18: Reset state trực tiếp trong lúc render khi chuyển trang hoặc đổi sang màn hình lớn,
+  // tránh dùng useEffect gây cascading renders (bị linter cảnh báo).
+  if (location.pathname !== prevPath || isMobile !== prevIsMobile) {
+    setPrevPath(location.pathname);
+    setPrevIsMobile(isMobile);
+    if (mobileOpen) {
+      setMobileOpen(false);
+    }
+  }
+
+  // Toggle: desktop → collapse sidebar | mobile → mở/đóng drawer
+  const handleToggle = () => {
+    if (isMobile) setMobileOpen((prev) => !prev);
+    else setCollapsed((prev) => !prev);
+  };
 
   const accessRoutes = usePermissionStore((state) => state.accessRoutes);
   const generateRoutes = usePermissionStore((state) => state.generateRoutes);
@@ -28,9 +49,38 @@ export default function AdminLayout() {
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
-      <Sidebar collapsed={collapsed} routes={accessRoutes} />
+      {/* Desktop: Sidebar bình thường */}
+      {!isMobile && <Sidebar collapsed={collapsed} routes={accessRoutes} />}
+
+      {/* Mobile: Sidebar trong Drawer overlay */}
+      {isMobile && (
+        <Drawer
+          placement="left"
+          open={mobileOpen}
+          onClose={() => setMobileOpen(false)}
+          width={240}
+          styles={{
+            body: {
+              // padding: 0,
+              // display: "flex",
+              flexDirection: "column",
+              height: "100%",
+              overflow: "hidden",
+              background: "#001529",
+            },
+            header: { display: "none" },
+          }}
+          style={{ zIndex: 1001 }}
+        >
+          <Sidebar collapsed={false} routes={accessRoutes} />
+        </Drawer>
+      )}
+
       <Layout>
-        <Navbar collapsed={collapsed} toggle={toggle} />
+        <Navbar
+          collapsed={isMobile ? !mobileOpen : collapsed}
+          toggle={handleToggle}
+        />
         <Content style={{ margin: 16 }}>
           <Outlet />
         </Content>

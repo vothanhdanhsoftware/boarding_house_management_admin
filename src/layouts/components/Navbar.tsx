@@ -2,9 +2,6 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   BellOutlined,
-  TranslationOutlined,
-  MoonOutlined,
-  SunOutlined,
   UserOutlined,
   LogoutOutlined,
 } from "@ant-design/icons";
@@ -19,7 +16,6 @@ import {
   theme as antdTheme,
 } from "antd";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useAppConfig } from "../../provider/AppConfigProvider";
 import { adminRoutes } from "../../router/index";
 import { useMemo } from "react";
 import { useAuthStore } from "../../stores/auth.store";
@@ -35,7 +31,6 @@ export default function Navbar({
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { themeMode, toggleTheme, language, setLanguage } = useAppConfig();
   const { token } = antdTheme.useToken();
   const { user } = useAuthStore();
 
@@ -57,13 +52,6 @@ export default function Navbar({
 
     return labels.length > 0 ? labels : ["Dashboard"];
   }, [location.pathname]);
-
-  const langMenu = {
-    items: [
-      { key: "vi", label: "Tiếng Việt", onClick: () => setLanguage("vi") },
-      { key: "en", label: "English", onClick: () => setLanguage("en") },
-    ],
-  };
 
   const userMenu = {
     items: [
@@ -92,7 +80,7 @@ export default function Navbar({
         alignItems: "center",
         justifyContent: "space-between",
         boxShadow: "0 1px 4px rgba(0,21,41,.08)",
-        zIndex: 1,
+        zIndex: 50,
         position: "sticky",
         top: 0,
       }}
@@ -101,19 +89,16 @@ export default function Navbar({
         {collapsed ? (
           <MenuUnfoldOutlined
             onClick={toggle}
-            style={{ fontSize: 18, cursor: "pointer" }}
+            style={{ fontSize: 20, cursor: "pointer" }}
           />
         ) : (
           <MenuFoldOutlined
             onClick={toggle}
-            style={{ fontSize: 18, cursor: "pointer" }}
+            style={{ fontSize: 20, cursor: "pointer" }}
           />
         )}
 
-        <Breadcrumb
-          style={{ marginLeft: 16 }}
-          className={!collapsed ? "mobile-breadcrumb-none" : ""}
-        >
+        <Breadcrumb style={{ marginLeft: 16 }} className="hidden sm:flex">
           {breadcrumbs.map((item, i) => (
             <Breadcrumb.Item key={i}>{item}</Breadcrumb.Item>
           ))}
@@ -124,25 +109,9 @@ export default function Navbar({
         <Badge count={5} size="small">
           <Button
             type="text"
-            icon={<BellOutlined style={{ fontSize: 18 }} />}
+            icon={<BellOutlined style={{ fontSize: 22 }} />}
           />
         </Badge>
-
-        <Button
-          type="text"
-          icon={themeMode === "dark" ? <SunOutlined /> : <MoonOutlined />}
-          onClick={toggleTheme}
-          style={{ fontSize: 18 }}
-        />
-
-        <Dropdown menu={langMenu} placement="bottomRight">
-          <Button
-            type="text"
-            icon={<TranslationOutlined style={{ fontSize: 18 }} />}
-          >
-            {language === "vi" ? "VN" : "EN"}
-          </Button>
-        </Dropdown>
 
         <Dropdown menu={userMenu} placement="bottomRight">
           <Space style={{ cursor: "pointer", marginLeft: 8 }}>
@@ -150,7 +119,10 @@ export default function Navbar({
               icon={<UserOutlined />}
               style={{ backgroundColor: token.colorPrimary }}
             />
-            <span style={{ fontWeight: 500, color: token.colorText }}>
+            <span
+              className="hidden sm:inline"
+              style={{ fontWeight: 500, color: token.colorText }}
+            >
               {user?.username || "Admin User"}
             </span>
           </Space>

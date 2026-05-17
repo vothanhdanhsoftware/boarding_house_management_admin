@@ -40,12 +40,14 @@ import { useDebounce } from "../../hooks/useDebounce";
 import { tenantApi } from "../../api/tenant.api";
 import { formatDateTime } from "../../utils/dataFormat";
 import { SearchInput } from "../../components/common/SearchInput";
+import { useIsMobile } from "../../hooks/useIsMobile";
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
 
 export const ContractPage: React.FC = () => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [searchText, setSearchText] = useState("");
   const debouncedSearchText = useDebounce(searchText, 500);
@@ -191,7 +193,7 @@ export const ContractPage: React.FC = () => {
       dataIndex: "contractNumber",
       key: "contractNumber",
       width: 250,
-      fixed: "left",
+      fixed: isMobile ? undefined : ("left" as const),
       render: (text: string) => (
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-500 shadow-sm">
@@ -293,7 +295,7 @@ export const ContractPage: React.FC = () => {
       title: "Thao tác",
       key: "action",
       width: 200,
-      fixed: "right",
+      fixed: isMobile ? undefined : ("right" as const),
       align: "center" as const,
       render: (_: string, record: Contract) => (
         <Space size="small">
@@ -311,18 +313,18 @@ export const ContractPage: React.FC = () => {
   ];
 
   return (
-    <div className="p-8 min-h-full bg-[#f9fafb]">
+    <div className="p-4 sm:p-6 lg:p-8 min-h-full bg-[#f9fafb]">
       <div className="max-w-7xl mx-auto">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div className="flex-1">
             <Title
               level={1}
-              className="!mb-2 !text-3xl !font-black text-[#0f2240]"
+              className="!mb-2 !text-2xl sm:!text-3xl !font-black text-[#0f2240]"
             >
               Hợp Đồng Thuê Nhà
             </Title>
-            <Text className="text-gray-500 text-lg">
+            <Text className="text-gray-500 text-sm sm:text-lg">
               Quản lý danh sách, theo dõi trạng thái và thời hạn các hợp đồng
               trong hệ thống.
             </Text>
@@ -332,7 +334,7 @@ export const ContractPage: React.FC = () => {
             size="large"
             icon={<PlusOutlined />}
             onClick={() => navigate("/admin/contracts/create")}
-            className="h-14 px-10 rounded-2xl bg-[#0f2240] hover:!bg-[#1a3a6b] border-none shadow-xl shadow-indigo-100 flex items-center font-bold text-lg"
+            className="w-full sm:w-auto h-12 sm:h-14 px-6 sm:px-10 rounded-2xl bg-[#0f2240] hover:!bg-[#1a3a6b] border-none shadow-xl shadow-indigo-100 flex items-center justify-center font-bold text-base sm:text-lg"
           >
             Tạo hợp đồng mới
           </Button>
@@ -399,18 +401,14 @@ export const ContractPage: React.FC = () => {
           className="rounded-3xl shadow-sm overflow-hidden p-2"
         >
           <div className="flex flex-col gap-6 mb-8 px-2">
-            <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-              <SearchInput
-                value={searchText}
-                onChange={handleSearch}
-                width="400px"
-              />
-              <Space wrap>
+            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+              <SearchInput value={searchText} onChange={handleSearch} />
+              <div className="flex gap-2 shrink-0">
                 <Button
                   icon={<FilterOutlined />}
                   onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
                   type={showAdvancedFilters ? "primary" : "default"}
-                  className={`h-12 px-6 rounded-2xl font-medium transition-all ${
+                  className={`flex-1 sm:flex-none h-12 px-4 sm:px-6 rounded-2xl font-medium transition-all ${
                     showAdvancedFilters
                       ? "shadow-md shadow-indigo-200"
                       : "border-gray-200"
@@ -421,11 +419,11 @@ export const ContractPage: React.FC = () => {
                 <Button
                   icon={<ReloadOutlined />}
                   onClick={handleResetFilters}
-                  className="h-12 px-6 rounded-2xl font-medium border-gray-200"
+                  className="h-12 px-4 sm:px-6 rounded-2xl font-medium border-gray-200"
                 >
-                  Làm mới
+                  <span className="hidden sm:inline">Làm mới</span>
                 </Button>
-              </Space>
+              </div>
             </div>
 
             {showAdvancedFilters && (

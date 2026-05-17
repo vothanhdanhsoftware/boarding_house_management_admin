@@ -106,16 +106,7 @@ const ContractPreviewStep: React.FC<Props> = ({
       {/* ===== CONTRACT PAPER ===== */}
       <div
         ref={printRef}
-        style={{
-          background: "#fff",
-          border: "1px solid #d9d9d9",
-          borderRadius: 8,
-          padding: "40px 48px",
-          fontSize: 13.5,
-          lineHeight: 1.85,
-          color: "#1a1a1a",
-          boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-        }}
+        className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-8 md:p-12 text-[13px] sm:text-[14px] leading-relaxed text-[#1a1a1a] shadow-lg shadow-gray-100 overflow-x-auto"
       >
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 24 }}>
@@ -249,67 +240,37 @@ const ContractPreviewStep: React.FC<Props> = ({
 
         {/* ĐIỀU 4 - Bảng giá */}
         <Article title="Điều 4: Đơn Giá Cho Thuê">
-          <p style={{ marginBottom: 10 }}>
+          <p className="mb-3">
             - Sau đây là bảng giá thuê và dịch vụ áp dụng cho Bên B:
           </p>
-          <table
-            style={{
-              width: "100%",
-              borderCollapse: "collapse",
-              fontSize: 13,
-              marginBottom: 10,
-            }}
-          >
-            <thead>
-              <tr style={{ background: "#f5f5f5" }}>
-                <th
-                  style={{
-                    border: "1px solid #d0d0d0",
-                    padding: "7px 12px",
-                    textAlign: "left",
-                    fontWeight: 700,
-                  }}
-                >
-                  Khoản mục
-                </th>
-                <th
-                  style={{
-                    border: "1px solid #d0d0d0",
-                    padding: "7px 12px",
-                    textAlign: "right",
-                    fontWeight: 700,
-                  }}
-                >
-                  Đơn giá
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {priceRows.map((row, i) => (
-                <tr
-                  key={i}
-                  style={{ background: i % 2 === 0 ? "#fff" : "#fafafa" }}
-                >
-                  <td
-                    style={{ border: "1px solid #d0d0d0", padding: "6px 12px" }}
-                  >
-                    {row.label}
-                  </td>
-                  <td
-                    style={{
-                      border: "1px solid #d0d0d0",
-                      padding: "6px 12px",
-                      textAlign: "right",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {row.value}
-                  </td>
+          <div className="overflow-x-auto mb-3 border border-gray-200 rounded-xl">
+            <table className="w-full border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-200">
+                  <th className="p-3 text-left font-bold text-[#0f2240]">
+                    Khoản mục
+                  </th>
+                  <th className="p-3 text-right font-bold text-[#0f2240]">
+                    Đơn giá
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <p style={{ fontStyle: "italic", fontSize: 12, color: "#666" }}>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {priceRows.map((row, i) => (
+                  <tr
+                    key={i}
+                    className={i % 2 === 0 ? "bg-white" : "bg-gray-50/50"}
+                  >
+                    <td className="p-3 text-gray-700">{row.label}</td>
+                    <td className="p-3 text-right font-bold text-[#0f2240]">
+                      {row.value}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="italic text-xs text-gray-500">
             * Lưu ý: Phí điện nước trên đã bao gồm khấu hao đường dây điện và
             đường ống nước sử dụng.
           </p>
@@ -365,120 +326,61 @@ const ContractPreviewStep: React.FC<Props> = ({
         <Divider style={{ borderColor: "#bbb", margin: "24px 0 32px" }} />
 
         {/* Signature row */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: 40,
-            textAlign: "center",
-          }}
-        >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 text-center pt-4">
           {/* Bên A */}
-          <div>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>
-              Bên Cho Thuê Ký Tên
-            </div>
-            <div style={{ fontSize: 12, color: "#888", marginBottom: 60 }}>
-              (Ký, ghi rõ họ tên)
-            </div>
-            <div style={{ fontWeight: 700 }}>{displayLandlord?.name}</div>
+          <div className="flex flex-col items-center">
+            <div className="font-bold text-base mb-1">Bên Cho Thuê Ký Tên</div>
+            <div className="text-xs text-gray-400 mb-12">(Ký, ghi rõ họ tên)</div>
+            <div className="font-bold text-[#0f2240] mt-auto">{displayLandlord?.name}</div>
           </div>
 
           {/* Bên B */}
-          <div>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>
-              Bên Thuê Ký Tên
-            </div>
-            <div style={{ fontSize: 12, color: "#888", marginBottom: 8 }}>
-              (Ký, ghi rõ họ tên)
-            </div>
+          <div className="flex flex-col items-center">
+            <div className="font-bold text-base mb-1">Bên Thuê Ký Tên</div>
+            <div className="text-xs text-gray-400 mb-4">(Ký, ghi rõ họ tên)</div>
             {signatureImage ? (
               <img
                 src={getFullUrl(signatureImage)}
                 alt="Chữ ký bên thuê"
-                style={{
-                  height: 60,
-                  maxWidth: "100%",
-                  objectFit: "contain",
-                  marginBottom: 8,
-                  marginLeft: 120,
-                }}
+                className="h-16 max-w-full object-contain mx-auto my-2 border border-gray-100 rounded-lg p-1 bg-gray-50/50"
               />
             ) : (
-              <div style={{ height: 60 }} />
+              <div className="h-16" />
             )}
-            <div style={{ fontWeight: 700 }}>{tenant?.fullName}</div>
+            <div className="font-bold text-[#0f2240] mt-auto">{tenant?.fullName}</div>
           </div>
         </div>
       </div>
 
       {/* ===== SIGNATURE PAD (ngoài contract paper) ===== */}
-      <div
-        style={{
-          marginTop: 24,
-          background: "#fff",
-          border: "1px solid #d9d9d9",
-          borderRadius: 8,
-          padding: "24px 32px",
-          boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
-        }}
-      >
-        <div
-          style={{
-            fontWeight: 700,
-            fontSize: 15,
-            marginBottom: 4,
-          }}
-        >
+      <div className="mt-6 bg-white border border-gray-200 rounded-2xl p-4 sm:p-8 shadow-sm">
+        <div className="font-bold text-lg text-[#0f2240] mb-1">
           Chữ Ký Điện Tử — Bên Thuê
         </div>
-        <div style={{ color: "#888", fontSize: 13, marginBottom: 16 }}>
+        <div className="text-sm text-gray-500 mb-4">
           Ký tên vào ô bên dưới để xác nhận hợp đồng
         </div>
 
         <SignaturePad onSave={onSignatureSave} />
 
         {signatureImage && (
-          <div
-            style={{
-              marginTop: 16,
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "10px 16px",
-              background: "#f6ffed",
-              border: "1px solid #b7eb8f",
-              borderRadius: 6,
-            }}
-          >
-            <CheckCircleOutlined style={{ color: "#52c41a", fontSize: 16 }} />
-            <span style={{ color: "#389e0d", fontWeight: 600, fontSize: 13 }}>
+          <div className="mt-4 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3 p-3 sm:p-4 bg-green-50 border border-green-200 rounded-xl text-center sm:text-left">
+            <CheckCircleOutlined className="text-green-500 text-xl shrink-0" />
+            <span className="text-green-700 font-semibold text-sm">
               Đã lưu chữ ký thành công
             </span>
             <img
               src={getFullUrl(signatureImage)}
               alt="Chữ ký"
-              style={{
-                height: 80,
-                marginLeft: 12,
-                border: "1px solid #d9d9d9",
-                borderRadius: 4,
-                background: "#fff",
-              }}
+              className="h-14 sm:h-16 ml-0 sm:ml-4 border border-gray-200 rounded-lg bg-white object-contain p-1 shadow-sm"
             />
           </div>
         )}
       </div>
 
       {/* Action buttons */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginTop: 24,
-        }}
-      >
-        <Button size="large" onClick={onBack}>
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mt-6">
+        <Button size="large" onClick={onBack} className="rounded-xl font-medium w-full sm:w-auto">
           ← Quay lại
         </Button>
         <Button
@@ -486,12 +388,10 @@ const ContractPreviewStep: React.FC<Props> = ({
           size="large"
           disabled={!signatureImage}
           onClick={onSubmit}
+          className="rounded-xl font-bold px-8 w-full sm:w-auto shadow-lg shadow-indigo-100"
           style={{
             background: signatureImage ? "#0f2240" : undefined,
             borderColor: signatureImage ? "#0f2240" : undefined,
-            fontWeight: 600,
-            paddingLeft: 32,
-            paddingRight: 32,
           }}
         >
           Hoàn tất & Lưu hợp đồng

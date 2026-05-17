@@ -8,7 +8,7 @@ import type {
 import type { PaginatedResponse } from "../types/pagination";
 
 export const serviceApi = {
-    getServices: (params: ServiceQueryRequest): Promise<PaginatedResponse<Service>> =>
+    getServices: (params: ServiceQueryRequest = {}): Promise<PaginatedResponse<Service>> =>
         request({
             url: "/service",
             method: "get",

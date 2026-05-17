@@ -191,18 +191,39 @@ export const ContractCreate: React.FC = () => {
     });
   };
 
-  // validate step from url search param
-  useEffect(() => {
-    const stepFromUrl = Number(searchParams.get("step")) || 0;
-    const validStep = validateStep(stepFromUrl);
+  const stepFromUrl = Number(searchParams.get("step")) || 0;
+  const validStep = validateStep(stepFromUrl);
 
-    if (validStep !== stepFromUrl) {
-      setSearchParams({
-        step: String(validStep),
-      });
+  const [prevStepUrl, setPrevStepUrl] = useState(stepFromUrl);
+  const [prevTenant, setPrevTenant] = useState(selectedTenant);
+  const [prevRoom, setPrevRoom] = useState(selectedRoom);
+  const [prevServicesCount, setPrevServicesCount] = useState(
+    selectedServices.length,
+  );
+
+  // 1. Chuẩn React 18: Đồng bộ và kiểm tra tính hợp lệ của state `current` trực tiếp trong lúc render
+  if (
+    current !== validStep ||
+    stepFromUrl !== prevStepUrl ||
+    selectedTenant !== prevTenant ||
+    selectedRoom !== prevRoom ||
+    selectedServices.length !== prevServicesCount
+  ) {
+    setPrevStepUrl(stepFromUrl);
+    setPrevTenant(selectedTenant);
+    setPrevRoom(selectedRoom);
+    setPrevServicesCount(selectedServices.length);
+    if (current !== validStep) {
+      setCurrent(validStep);
     }
-    setCurrent(validStep);
-  }, [searchParams, selectedRoom, selectedServices, selectedTenant]);
+  }
+
+  // 2. Cập nhật URL param (hệ thống bên ngoài) nếu URL đang ở bước không hợp lệ
+  useEffect(() => {
+    if (validStep !== stepFromUrl) {
+      setSearchParams({ step: String(validStep) });
+    }
+  }, [validStep, stepFromUrl, setSearchParams]);
 
   const items = [
     {
@@ -281,16 +302,16 @@ export const ContractCreate: React.FC = () => {
   };
 
   return (
-    <div className="max-w-[1200px] mx-auto">
-      <div className="text-center mb-10">
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-0 py-4 sm:py-6">
+      <div className="text-center mb-6 sm:mb-10">
         <h1
-          className="text-4xl font-bold text-[#0f2240]"
+          className="text-2xl sm:text-4xl font-bold text-[#0f2240]"
           style={{ fontFamily: "'Arial', sans-serif" }}
         >
           Tạo Hợp Đồng Thuê Nhà
         </h1>
         <p
-          className="text-gray-600 mt-2"
+          className="text-gray-600 mt-2 text-sm sm:text-base"
           style={{ fontFamily: "'Arial', sans-serif" }}
         >
           Quản lý nhà trọ — Điền thông tin theo từng bước
@@ -306,7 +327,7 @@ export const ContractCreate: React.FC = () => {
         />
 
         <Form form={form} layout="vertical" preserve={true}>
-          <div className="mt-3 bg-white p-8 rounded-lg shadow-sm border border-gray-200">
+          <div className="mt-3 bg-white p-4 sm:p-8 rounded-lg shadow-sm border border-gray-200">
             {renderStep()}
           </div>
         </Form>

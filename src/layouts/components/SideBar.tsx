@@ -15,7 +15,16 @@ export default function Sidebar({
   const location = useLocation();
 
   return (
-    <Sider collapsible collapsed={collapsed}>
+    <Sider
+      collapsible={false}
+      collapsed={collapsed}
+      style={{
+        flex: "1 1 auto",
+        minHeight: 0,
+        overflowY: "auto",
+        background: "#001529",
+      }}
+    >
       <div
         style={{
           color: "#fff",

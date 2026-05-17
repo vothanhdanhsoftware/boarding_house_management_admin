@@ -17,7 +17,7 @@ export const SearchInput = ({
   width = "400px",
 }: SearchInputProps) => {
   return (
-    <div className={`w-full md:w-[${width}] ${className}`}>
+    <div className={`flex-1 min-w-0 ${className}`} style={{ maxWidth: width }}>
       <Input
         placeholder={placeholder}
         value={value}

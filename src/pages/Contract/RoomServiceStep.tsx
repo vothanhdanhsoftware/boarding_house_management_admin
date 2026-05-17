@@ -187,13 +187,13 @@ export const RoomServiceStep: React.FC<Props> = ({
         </div>
 
         {filteredRooms.length === 0 ? (
-          <div className="text-center py-12 text-gray-400 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
+          <div className="text-center py-12 text-gray-400 bg-gray-50 rounded-2xl border border-dashed border-gray-200 text-sm sm:text-base">
             {selectedFloor === "all"
               ? "Không có phòng trống khả dụng"
               : `Không có phòng trống ở tầng ${selectedFloor}`}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredRooms.map((room) => {
               const isSelected = selectedRoom?.id === room.id;
               return (
@@ -286,7 +286,7 @@ export const RoomServiceStep: React.FC<Props> = ({
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 p-6 bg-white border-2 border-gray-100 rounded-3xl shadow-sm shadow-gray-50 transition-all hover:border-indigo-100">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 p-4 sm:p-6 bg-white border-2 border-gray-100 rounded-3xl shadow-sm shadow-gray-50 transition-all hover:border-indigo-100">
           {/* Ngày vào ở */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2 px-1">
@@ -417,13 +417,13 @@ export const RoomServiceStep: React.FC<Props> = ({
               {/* Thanh dài kích hoạt chọn dịch vụ */}
               <div
                 onClick={() => setIsExpanded(!isExpanded)}
-                className={`group flex items-center justify-between p-4 rounded-2xl border-2 cursor-pointer transition-all duration-300 ${
+                className={`group flex items-center justify-between p-3 sm:p-4 rounded-2xl border-2 cursor-pointer transition-all duration-300 gap-2 ${
                   isExpanded
                     ? "border-indigo-500 bg-indigo-50/30 shadow-md shadow-indigo-50"
                     : "border-gray-100 bg-white hover:border-indigo-200 hover:shadow-sm"
                 }`}
               >
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 sm:gap-4">
                   <div
                     className="flex items-center"
                     onClick={(e) => e.stopPropagation()}
@@ -483,8 +483,8 @@ export const RoomServiceStep: React.FC<Props> = ({
 
               {/* Danh sách dịch vụ mở rộng */}
               {isExpanded && (
-                <div className="p-6 bg-gray-50/50 border-2 border-gray-50 rounded-2xl animate-in fade-in slide-in-from-top-4 duration-300">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                <div className="p-4 sm:p-6 bg-gray-50/50 border-2 border-gray-50 rounded-2xl animate-in fade-in slide-in-from-top-4 duration-300">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-6">
                     {services.map((service) => {
                       const isSelected = selectedServices.some(
                         (s) => s.id === service.id,
@@ -547,15 +547,15 @@ export const RoomServiceStep: React.FC<Props> = ({
 
       {/* ── Summary & footer buttons ── */}
       <div
-        className={`rounded-2xl border p-5 transition-all duration-300 ${
+        className={`rounded-2xl border p-4 sm:p-5 transition-all duration-300 ${
           selectedRoom
             ? "border-indigo-100 bg-gradient-to-r from-indigo-50 to-violet-50"
             : "border-gray-100 bg-gray-50"
         }`}
       >
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
           {/* Summary */}
-          <div className="text-lg text-gray-500 flex items-center gap-4">
+          <div className="text-sm sm:text-base text-gray-500 flex flex-wrap items-center gap-2 sm:gap-4 justify-center sm:justify-start">
             {selectedRoom ? (
               <>
                 <span>
@@ -564,7 +564,7 @@ export const RoomServiceStep: React.FC<Props> = ({
                     {selectedRoom?.roomCode}
                   </span>
                 </span>
-                <span className="text-gray-300">|</span>
+                <span className="text-gray-300 hidden sm:inline">|</span>
                 <span>
                   Dịch vụ:{" "}
                   <span className="font-semibold text-indigo-600">
@@ -573,18 +573,18 @@ export const RoomServiceStep: React.FC<Props> = ({
                 </span>
               </>
             ) : (
-              <span className="text-gray-400 italic">
+              <span className="text-gray-400 italic text-center">
                 Chưa chọn phòng — vui lòng chọn phòng để tiếp tục
               </span>
             )}
           </div>
 
           {/* Buttons */}
-          <div className="flex items-center gap-3 flex-shrink-0 ml-4">
+          <div className="flex items-center justify-between sm:justify-end gap-3 flex-shrink-0">
             <Button
               icon={<ArrowLeftOutlined />}
               onClick={onBack}
-              className="rounded-xl px-5"
+              className="rounded-xl px-4 sm:px-5 w-1/2 sm:w-auto"
             >
               Quay lại
             </Button>
@@ -594,7 +594,6 @@ export const RoomServiceStep: React.FC<Props> = ({
               disabled={!canProceed}
               onClick={async () => {
                 try {
-                  // Validate chính xác các tên field trong Form.Item
                   await form.validateFields([
                     "startDate",
                     "durationMonths",
@@ -606,7 +605,7 @@ export const RoomServiceStep: React.FC<Props> = ({
                   console.log("Validation error:", error);
                 }
               }}
-              className="rounded-xl px-6"
+              className="rounded-xl px-4 sm:px-6 w-1/2 sm:w-auto"
             >
               Tiếp theo
             </Button>

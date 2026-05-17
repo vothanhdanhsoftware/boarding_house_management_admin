@@ -211,7 +211,7 @@ export const TenantStep: React.FC<TenantsStepProps> = ({
         <div className="px-6 pt-6 pb-2">
           <Form form={form} layout="vertical">
             <Row gutter={[20, 0]}>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <InfoField
                   label="HỌ VÀ TÊN"
                   icon={<UserOutlined />}
@@ -219,7 +219,7 @@ export const TenantStep: React.FC<TenantsStepProps> = ({
                   active={!!selectedTenant}
                 />
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <InfoField
                   label="SỐ ĐIỆN THOẠI"
                   icon={<PhoneOutlined />}
@@ -227,7 +227,7 @@ export const TenantStep: React.FC<TenantsStepProps> = ({
                   active={!!selectedTenant}
                 />
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <InfoField
                   label="CCCD / CMND"
                   icon={<IdcardOutlined />}
@@ -235,7 +235,7 @@ export const TenantStep: React.FC<TenantsStepProps> = ({
                   active={!!selectedTenant}
                 />
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <InfoField
                   label="EMAIL"
                   icon={<MailOutlined />}
@@ -243,7 +243,7 @@ export const TenantStep: React.FC<TenantsStepProps> = ({
                   active={!!selectedTenant}
                 />
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <InfoField
                   label="Ngày sinh"
                   icon={<CalendarOutlined />}
@@ -253,7 +253,7 @@ export const TenantStep: React.FC<TenantsStepProps> = ({
                   active={!!selectedTenant}
                 />
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <InfoField
                   label="Giới tính"
                   icon={<GroupOutlined />}

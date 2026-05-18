@@ -15,3 +15,22 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #aaa;
 }
+
+/* Sidebar scrollbar */
+.custom-sidebar-scrollbar {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  z-index: 1;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.custom-sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background: #94a3b8; /* slate-400: tăng độ tương phản để dễ nhìn */
+  border-radius: 6px;
+}
+
+.custom-sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8; /* slate-400 khi hover */
+}

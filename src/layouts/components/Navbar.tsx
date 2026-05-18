@@ -1,15 +1,12 @@
 import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  BellOutlined,
   UserOutlined,
   LogoutOutlined,
 } from "@ant-design/icons";
 import {
   Breadcrumb,
   Layout,
-  Badge,
-  Button,
   Space,
   Dropdown,
   Avatar,
@@ -19,6 +16,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { adminRoutes } from "../../router/index";
 import { useMemo } from "react";
 import { useAuthStore } from "../../stores/auth.store";
+import { authApi } from "../../api/auth.api";
+import NotificationPanel from "./NotificationPanel";
 
 const { Header } = Layout;
 
@@ -32,7 +31,18 @@ export default function Navbar({
   const location = useLocation();
   const navigate = useNavigate();
   const { token } = antdTheme.useToken();
-  const { user } = useAuthStore();
+  const { user, logout } = useAuthStore();
+
+  const handleLogout = async () => {
+    try {
+      await authApi.logout();
+    } catch (error) {
+      console.error("Logout API error:", error);
+    } finally {
+      logout();
+      navigate("/login");
+    }
+  };
 
   const breadcrumbs = useMemo(() => {
     const paths = location.pathname.split("/").filter(Boolean);
@@ -66,7 +76,7 @@ export default function Navbar({
         label: "Đăng xuất",
         icon: <LogoutOutlined />,
         danger: true,
-        onClick: () => navigate("/login"),
+        onClick: handleLogout,
       },
     ],
   };
@@ -106,12 +116,7 @@ export default function Navbar({
       </Space>
 
       <Space size="large">
-        <Badge count={5} size="small">
-          <Button
-            type="text"
-            icon={<BellOutlined style={{ fontSize: 22 }} />}
-          />
-        </Badge>
+        <NotificationPanel />
 
         <Dropdown menu={userMenu} placement="bottomRight">
           <Space style={{ cursor: "pointer", marginLeft: 8 }}>

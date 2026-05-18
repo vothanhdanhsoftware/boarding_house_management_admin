@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   Card,
   Form,
@@ -7,9 +7,9 @@ import {
   Upload,
   Typography,
   Tabs,
-  Badge,
   Divider,
   Tag,
+  message,
 } from "antd";
 import {
   UserOutlined,
@@ -19,34 +19,79 @@ import {
   CameraOutlined,
   SaveOutlined,
   SafetyCertificateOutlined,
-  BellOutlined,
 } from "@ant-design/icons";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { userApi } from "../../api/user.api";
+import { formatDate } from "../../utils/dataFormat";
+import type {
+  UpdatePasswordCommand,
+  UpdateUserProfileCommand,
+} from "../../types/user";
 
 const { Title, Text } = Typography;
 
 const ProfilePage: React.FC = () => {
-  // const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const [pwdForm] = Form.useForm();
 
-  // const handleUpdateProfile = (values: any) => {
-  //   setLoading(true);
-  //   setTimeout(() => {
-  //     console.log("Update profile:", values);
-  //     message.success("Cập nhật thông tin thành công!");
-  //     setLoading(false);
-  //   }, 1000);
-  // };
+  const { data: user, isLoading: isFetchingUser } = useQuery({
+    queryKey: ["profile"],
+    queryFn: userApi.getProfile,
+  });
 
-  // const handleChangePassword = (values: any) => {
-  //   setLoading(true);
-  //   setTimeout(() => {
-  //     console.log("Change password:", values);
-  //     message.success("Đổi mật khẩu thành công!");
-  //     pwdForm.resetFields();
-  //     setLoading(false);
-  //   }, 1000);
-  // };
+  useEffect(() => {
+    if (user) {
+      form.setFieldsValue({
+        username: user.username,
+        email: user.email,
+        phone: user.phone,
+      });
+    }
+  }, [user, form]);
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async (values: UpdateUserProfileCommand) => {
+      if (!user?.id) throw new Error("User not found");
+      return userApi.updateUserProfile(user.id, values);
+    },
+    onSuccess: () => {
+      message.success("Cập nhật thông tin thành công!");
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+    onError: (error) => {
+      console.error("Error updating profile:", error);
+      message.error("Cập nhật thông tin thất bại!");
+    },
+  });
+
+  const changePasswordMutation = useMutation({
+    mutationFn: async (values: UpdatePasswordCommand) => {
+      if (!user?.id) throw new Error("User not found");
+      return userApi.changePassword(user.id, values.newPassword);
+    },
+    onSuccess: () => {
+      message.success("Đổi mật khẩu thành công!");
+      pwdForm.resetFields();
+    },
+    onError: (error) => {
+      console.error("Error changing password:", error);
+      message.error("Đổi mật khẩu thất bại!");
+    },
+  });
+
+  const handleUpdateProfile = (values: UpdateUserProfileCommand) => {
+    updateProfileMutation.mutate(values);
+  };
+
+  const handleChangePassword = (values: UpdatePasswordCommand) => {
+    changePasswordMutation.mutate(values);
+  };
+
+  const loading =
+    isFetchingUser ||
+    updateProfileMutation.isPending ||
+    changePasswordMutation.isPending;
 
   return (
     <div className="p-6 max-w-[1200px] mx-auto space-y-8 animate-fade-in">
@@ -60,14 +105,6 @@ const ProfilePage: React.FC = () => {
             Quản lý thông tin cá nhân và bảo mật của bạn
           </Text>
         </div>
-        <div className="flex gap-3">
-          <Badge count={3} offset={[-2, 2]}>
-            <Button
-              icon={<BellOutlined />}
-              className="rounded-xl h-10 w-10 flex items-center justify-center"
-            />
-          </Badge>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
@@ -79,11 +116,15 @@ const ProfilePage: React.FC = () => {
               <div className="inline-block relative">
                 <div className="w-24 h-24 rounded-[2rem] bg-white p-1 shadow-2xl">
                   <div className="w-full h-full rounded-[1.8rem] bg-indigo-100 flex items-center justify-center overflow-hidden border-4 border-white">
-                    <img
-                      src="https://i.pravatar.cc/300?u=admin"
-                      alt="avatar"
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    />
+                    {user?.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt="avatar"
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                    ) : (
+                      <UserOutlined className="text-4xl text-indigo-600" />
+                    )}
                   </div>
                 </div>
                 <Upload showUploadList={false}>
@@ -96,13 +137,13 @@ const ProfilePage: React.FC = () => {
 
               <div className="mt-4">
                 <h3 className="text-lg font-bold text-gray-800 mb-1">
-                  Admin Quản lý
+                  {user?.username || "Administrator"}
                 </h3>
                 <Tag
                   color="blue"
                   className="rounded-full border-none px-3 py-0 flex items-center justify-center w-fit mx-auto font-bold uppercase tracking-wider text-[9px] bg-indigo-50 text-indigo-600 h-5"
                 >
-                  Administrator
+                  {user?.roles?.[0] || "Admin"}
                 </Tag>
               </div>
 
@@ -111,14 +152,18 @@ const ProfilePage: React.FC = () => {
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-sm px-2">
                   <span className="text-gray-400">Trạng thái</span>
-                  <span className="font-bold text-green-600 flex items-center gap-1.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                    Online
-                  </span>
+                  <Tag
+                    color={user?.isActive ? "green" : "red"}
+                    className="rounded-full border-none px-3 py-0 flex items-center justify-center w-fit mx-auto font-bold uppercase tracking-wider text-[9px] bg-indigo-50 text-indigo-600 h-5"
+                  >
+                    {user?.isActive ? "Hoạt động" : "Không hoạt động"}
+                  </Tag>
                 </div>
                 <div className="flex items-center justify-between text-sm px-2">
                   <span className="text-gray-400">Tham gia</span>
-                  <span className="font-bold text-gray-700">01/2024</span>
+                  <span className="font-bold text-gray-700">
+                    {user?.createdAt ? formatDate(user.createdAt) : ""}
+                  </span>
                 </div>
               </div>
             </div>
@@ -145,16 +190,11 @@ const ProfilePage: React.FC = () => {
                         form={form}
                         layout="vertical"
                         requiredMark={false}
-                        initialValues={{
-                          name: "Admin Quản lý",
-                          email: "admin@arieng.com",
-                          phone: "0987654321",
-                        }}
-                        onFinish={() => {}}
+                        onFinish={handleUpdateProfile}
                         className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4"
                       >
                         <Form.Item
-                          name="name"
+                          name="username"
                           label={
                             <span className="font-bold text-gray-600">
                               Họ và tên
@@ -173,14 +213,14 @@ const ProfilePage: React.FC = () => {
                           name="email"
                           label={
                             <span className="font-bold text-gray-600">
-                              Email công việc
+                              Email
                             </span>
                           }
                           rules={[{ required: true, type: "email" }]}
                         >
                           <Input
                             prefix={<MailOutlined className="text-gray-400" />}
-                            className="h-12 rounded-xl"
+                            className="h-12 rounded-xl bg-gray-50"
                           />
                         </Form.Item>
                         <Form.Item
@@ -196,24 +236,12 @@ const ProfilePage: React.FC = () => {
                             className="h-12 rounded-xl"
                           />
                         </Form.Item>
-                        <Form.Item
-                          name="address"
-                          label={
-                            <span className="font-bold text-gray-600">
-                              Địa chỉ liên hệ
-                            </span>
-                          }
-                        >
-                          <Input
-                            className="h-12 rounded-xl"
-                            placeholder="Thành phố, Quận..."
-                          />
-                        </Form.Item>
 
                         <div className="md:col-span-2 pt-6">
                           <Button
                             type="primary"
                             htmlType="submit"
+                            loading={loading}
                             icon={<SaveOutlined />}
                             className="h-12 px-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold shadow-lg shadow-indigo-100"
                           >
@@ -252,7 +280,7 @@ const ProfilePage: React.FC = () => {
                         form={pwdForm}
                         layout="vertical"
                         requiredMark={false}
-                        onFinish={() => {}}
+                        onFinish={handleChangePassword}
                         className="max-w-md space-y-4"
                       >
                         <Form.Item
@@ -262,7 +290,12 @@ const ProfilePage: React.FC = () => {
                               Mật khẩu hiện tại
                             </span>
                           }
-                          rules={[{ required: true }]}
+                          rules={[
+                            {
+                              required: true,
+                              message: "Vui lòng nhập mật khẩu hiện tại",
+                            },
+                          ]}
                         >
                           <Input.Password
                             prefix={<LockOutlined className="text-gray-400" />}
@@ -276,7 +309,12 @@ const ProfilePage: React.FC = () => {
                               Mật khẩu mới
                             </span>
                           }
-                          rules={[{ required: true }]}
+                          rules={[
+                            {
+                              required: true,
+                              message: "Vui lòng nhập mật khẩu mới",
+                            },
+                          ]}
                         >
                           <Input.Password
                             prefix={<LockOutlined className="text-gray-400" />}
@@ -292,7 +330,10 @@ const ProfilePage: React.FC = () => {
                           }
                           dependencies={["newPassword"]}
                           rules={[
-                            { required: true },
+                            {
+                              required: true,
+                              message: "Vui lòng xác nhận mật khẩu mới",
+                            },
                             ({ getFieldValue }) => ({
                               validator(_, value) {
                                 if (
@@ -318,6 +359,7 @@ const ProfilePage: React.FC = () => {
                           <Button
                             type="primary"
                             htmlType="submit"
+                            loading={loading}
                             className="h-12 px-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold shadow-lg shadow-indigo-100"
                           >
                             Cập nhật mật khẩu

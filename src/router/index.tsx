@@ -1,5 +1,6 @@
 import { Navigate, Outlet, createBrowserRouter } from "react-router-dom";
 import {
+  AppstoreOutlined,
   BarChartOutlined,
   FileDoneOutlined,
   HistoryOutlined,
@@ -100,7 +101,7 @@ export const adminRoutes: Route[] = [
     path: "services",
     meta: {
       title: "Dịch vụ",
-      icon: <ProductOutlined />,
+      icon: <AppstoreOutlined />,
     },
     element: <ServicePage />,
   },

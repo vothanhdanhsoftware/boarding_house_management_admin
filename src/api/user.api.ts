@@ -1,5 +1,5 @@
 import { request } from "../utils/request";
-import type { User } from "../types/user";
+import type { UpdateUserProfileCommand, User } from "../types/user";
 import type { PaginatedResponse } from "../types/pagination";
 import type { GetUsersQuery } from "../types/user";
 
@@ -10,8 +10,17 @@ export const userApi = {
     getUserById: (id: number): Promise<User> =>
         request.get(`/users/${id}`),
 
+    getProfile: (): Promise<User> =>
+        request.get(`/users/profile`),
+
     updateUserActive: (id: number, isActive: boolean): Promise<User> =>
         request.patch(`/users/${id}/active`, { isActive }),
+
+    changePassword: (id: number, newPassword: string): Promise<User> =>
+        request.patch(`/users/${id}/password`, { newPassword }),
+
+    updateUserProfile: (id: number, command: UpdateUserProfileCommand): Promise<User> =>
+        request.patch(`/users/${id}`, command),
 
 
 }

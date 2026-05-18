@@ -55,3 +55,17 @@ export interface GetUsersQuery {
     isActive?: boolean;
     roleName?: string;
 }
+
+export interface GetProfileQuery {
+    id: number;
+}
+
+export interface UpdateUserProfileCommand {
+    email: string;
+    phone: string;
+}
+
+export interface UpdatePasswordCommand {
+    currentPassword: string;
+    newPassword: string;
+}

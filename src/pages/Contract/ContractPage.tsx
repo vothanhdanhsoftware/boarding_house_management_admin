@@ -6,11 +6,12 @@ import {
   Space,
   Card,
   Typography,
-  Tooltip,
   Row,
   Col,
   Select,
   DatePicker,
+  Dropdown,
+  message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import {
@@ -27,8 +28,9 @@ import {
   CloseCircleOutlined,
   FilterOutlined,
   ReloadOutlined,
+  MoreOutlined,
 } from "@ant-design/icons";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { contractApi } from "../../api/contract.api";
 import { roomApi } from "../../api/room.api";
@@ -48,6 +50,19 @@ const { RangePicker } = DatePicker;
 export const ContractPage: React.FC = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const queryClient = useQueryClient();
+
+  const confirmMutation = useMutation({
+    mutationFn: (id: number) => contractApi.confirmContract(id),
+    onSuccess: () => {
+      message.success("Kích hoạt hợp đồng thành công");
+      queryClient.invalidateQueries({ queryKey: ["contracts"] });
+    },
+    onError: () => {
+      message.error("Có lỗi xảy ra khi kích hoạt hợp đồng");
+    },
+  });
+
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [searchText, setSearchText] = useState("");
   const debouncedSearchText = useDebounce(searchText, 500);
@@ -146,7 +161,7 @@ export const ContractPage: React.FC = () => {
       PENDING: {
         color: "warning",
         icon: <ClockCircleOutlined />,
-        text: "Chờ ký tên",
+        text: "Chờ kích hoạt",
       },
       EXPIRED: {
         color: "error",
@@ -192,7 +207,7 @@ export const ContractPage: React.FC = () => {
       title: "Mã hợp đồng",
       dataIndex: "contractNumber",
       key: "contractNumber",
-      width: 250,
+      width: 210,
       fixed: isMobile ? undefined : ("left" as const),
       render: (text: string) => (
         <div className="flex items-center gap-3">
@@ -294,26 +309,54 @@ export const ContractPage: React.FC = () => {
     {
       title: "Thao tác",
       key: "action",
-      width: 200,
+      width: 120,
       fixed: isMobile ? undefined : ("right" as const),
       align: "center" as const,
-      render: (_: string, record: Contract) => (
-        <Space size="small">
-          <Tooltip title="Xem chi tiết">
+      render: (_: string, record: Contract) => {
+        const items = [
+          {
+            key: "detail",
+            label: "Xem chi tiết",
+            icon: <EyeOutlined className="text-indigo-500" />,
+            onClick: () => {},
+          },
+        ];
+
+        if (record.status === ContractStatus.PENDING) {
+          items.push({
+            key: "confirm",
+            label: "Kích hoạt hợp đồng",
+            icon: <CheckCircleOutlined className="text-green-500" />,
+            onClick: () => {
+              confirmMutation.mutate(record.id);
+            },
+          });
+        }
+
+        return (
+          <Dropdown
+            menu={{ items }}
+            trigger={["click"]}
+            placement="bottomRight"
+          >
             <Button
               type="text"
-              icon={<EyeOutlined className="text-indigo-500" />}
-              onClick={() => navigate(`/admin/contracts/detail/${record.id}`)}
-              className="hover:bg-indigo-50 rounded-lg"
+              icon={
+                <MoreOutlined
+                  style={{ fontSize: 20 }}
+                  className="text-gray-600 hover:text-indigo-600 transition-colors"
+                />
+              }
+              className="hover:bg-indigo-50/80 rounded-xl"
             />
-          </Tooltip>
-        </Space>
-      ),
+          </Dropdown>
+        );
+      },
     },
   ];
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 min-h-full bg-[#f9fafb]">
+    <div className="p-4 sm:p-6 lg:p-8 min-h-full">
       <div className="max-w-7xl mx-auto">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">

@@ -34,7 +34,6 @@ export const useAuthStore = create<AuthState>()(
                 usePermissionStore.getState().setPermissions(permissions || []);
                 usePermissionStore.getState().generateRoutes();
 
-                console.log(useAuthStore.getState().permissions)
             },
 
             setUser: (user: User) => {
@@ -56,6 +55,7 @@ export const useAuthStore = create<AuthState>()(
                     ...state,
                     user: null,
                     access_token: null,
+                    permissions: [],
                     isAuthenticated: false,
                 }));
 

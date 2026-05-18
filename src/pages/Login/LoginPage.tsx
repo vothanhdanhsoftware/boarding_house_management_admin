@@ -26,7 +26,6 @@ const LoginPage: React.FC = () => {
     try {
       const { email, password } = await form.validateFields();
       const response = await authApi.login({ email, password });
-      console.log(response);
 
       // Lưu vào store
       setAuth(response.user, response.access_token, response.permissions);
@@ -35,7 +34,9 @@ const LoginPage: React.FC = () => {
       navigate("/admin/dashboard");
     } catch (error) {
       console.error("Login error:", error);
-      message.error(error.response?.data?.message || "Đăng nhập thất bại");
+      message.error(
+        error.response?.data?.message?.message || "Đăng nhập thất bại",
+      );
     } finally {
       setLoading(false);
     }
@@ -50,18 +51,7 @@ const LoginPage: React.FC = () => {
         },
       }}
     >
-      <div className="relative min-h-screen flex items-center justify-center overflow-hidden font-sans">
-        {/* Background Image with Overlay */}
-        <div
-          className="absolute inset-0 z-0 scale-105 animate-pulse-slow"
-          style={{
-            backgroundImage: "url('/assets/images/login_bg.png')",
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            filter: "brightness(0.6)",
-          }}
-        />
-
+      <div className="relative min-h-screen flex items-center justify-center overflow-hidden font-sans bg-slate-900">
         {/* Animated Orbs for Depth */}
         <div className="absolute top-[-10%] left-[-5%] w-96 h-96 bg-indigo-600/30 rounded-full blur-[120px] animate-blob" />
         <div className="absolute bottom-[-10%] right-[-5%] w-96 h-96 bg-purple-600/30 rounded-full blur-[120px] animate-blob animation-delay-2000" />
@@ -87,12 +77,9 @@ const LoginPage: React.FC = () => {
                 {[1, 2, 3, 4].map((i) => (
                   <div
                     key={i}
-                    className="w-10 h-10 rounded-full border-2 border-indigo-900 bg-indigo-200 flex items-center justify-center text-xs font-bold text-indigo-900 overflow-hidden"
+                    className="w-10 h-10 rounded-full border-2 border-indigo-900 bg-indigo-200 flex items-center justify-center text-lg font-bold text-indigo-900 overflow-hidden"
                   >
-                    <img
-                      src={`https://i.pravatar.cc/100?img=${i + 10}`}
-                      alt="user"
-                    />
+                    <UserOutlined />
                   </div>
                 ))}
               </div>
@@ -126,12 +113,12 @@ const LoginPage: React.FC = () => {
                 onFinish={handleSubmit}
                 requiredMark={false}
                 size="large"
-                className="space-y-4"
+                className="space-y-2"
               >
                 <Form.Item
                   name="email"
                   label={
-                    <span className="text-gray-600 font-medium">Email</span>
+                    <span className="text-gray-600 font-medium p-0">Email</span>
                   }
                   rules={[
                     {
@@ -168,7 +155,19 @@ const LoginPage: React.FC = () => {
                   />
                 </Form.Item>
 
-                <div className="h-4" />
+                <Form.Item>
+                  <div className="flex justify-end">
+                    <Button
+                      type="link"
+                      onClick={() => {
+                        navigate("/auth/forgot-password");
+                      }}
+                      className="text-indigo-600 hover:text-indigo-700"
+                    >
+                      Quên mật khẩu?
+                    </Button>
+                  </div>
+                </Form.Item>
 
                 <Form.Item>
                   <Button

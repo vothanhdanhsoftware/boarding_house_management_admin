@@ -1,20 +1,14 @@
-import React, { useEffect, useState } from "react";
-import {
-  FilterOutlined,
-  ReloadOutlined,
-  DownloadOutlined,
-  HistoryOutlined,
-} from "@ant-design/icons";
+import { useState } from "react";
+import { HistoryOutlined } from "@ant-design/icons";
+import { useQuery } from "@tanstack/react-query";
 import type { ColumnsType } from "antd/es/table";
 import {
   Button,
   Card,
   Col,
   DatePicker,
-  Input,
   Row,
   Select,
-  Space,
   Table,
   Tag,
   Typography,
@@ -28,9 +22,11 @@ import {
 } from "../../types/auditLog";
 import { formatDateTime } from "../../utils/dataFormat";
 import { useDebounce } from "../../hooks/useDebounce";
-import ExcelJS from "exceljs";
-import { saveAs } from "file-saver";
 import { Pagination } from "../../components/Pagination/Pagination";
+import { SearchInput } from "../../components/common/SearchInput";
+import { AdvancedFilterButton } from "../../components/common/AdvancedFilterButton";
+import { ResetButton } from "../../components/common/ResetButton";
+import dayjs from "dayjs";
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -71,51 +67,70 @@ const TypeColor: Record<AuditLogType, string> = {
 };
 
 export const ActivityLogPage: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<AuditLog[]>([]);
   const [filters, setFilters] = useState({
     search: "",
     module: undefined as AuditLogModule | undefined,
     type: undefined as AuditLogType | undefined,
-    dateRange: null,
+    dateRange: null as [dayjs.Dayjs, dayjs.Dayjs] | null,
   });
   const debounceSearch = useDebounce(filters.search, 500);
+
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 10,
-    total: 0,
   });
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
-  const fetchLogs = async (page = 1, limit = 10) => {
-    setLoading(true);
-    try {
+  // Chuẩn React 18: Đặt lại trang 1 trực tiếp khi các bộ lọc thay đổi trong lúc render
+  const [prevSearch, setPrevSearch] = useState(debounceSearch);
+  const [prevModule, setPrevModule] = useState(filters.module);
+  const [prevType, setPrevType] = useState(filters.type);
+  const [prevDateRange, setPrevDateRange] = useState(filters.dateRange);
+
+  if (
+    debounceSearch !== prevSearch ||
+    filters.module !== prevModule ||
+    filters.type !== prevType ||
+    filters.dateRange !== prevDateRange
+  ) {
+    setPrevSearch(debounceSearch);
+    setPrevModule(filters.module);
+    setPrevType(filters.type);
+    setPrevDateRange(filters.dateRange);
+    if (pagination.current !== 1) {
+      setPagination((prev) => ({ ...prev, current: 1 }));
+    }
+  }
+
+  // Sử dụng React Query quản lý tự động việc tải dữ liệu và trạng thái loading
+  const { data: auditLogResponse, isFetching: loading } = useQuery({
+    queryKey: [
+      "auditLogs",
+      pagination.current,
+      pagination.pageSize,
+      debounceSearch,
+      filters.module,
+      filters.type,
+      filters.dateRange?.[0]?.toISOString(),
+      filters.dateRange?.[1]?.toISOString(),
+    ],
+    queryFn: async () => {
       const res = await auditLogApi.getAuditLogs({
-        page,
-        limit,
+        page: pagination.current,
+        limit: pagination.pageSize,
         search: debounceSearch,
         module: filters.module,
         type: filters.type,
         startDate: filters.dateRange?.[0]?.toISOString(),
         endDate: filters.dateRange?.[1]?.toISOString(),
       });
-      setData(res.data);
-      setPagination((prev) => ({
-        ...prev,
-        current: res.page,
-        total: res.total,
-        pageSize: res.limit,
-      }));
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return res;
+    },
+    staleTime: 1000 * 60 * 5,
+  });
 
-  useEffect(() => {
-    fetchLogs(1);
-  }, [debounceSearch, filters.module, filters.type, filters.dateRange]);
+  const data = auditLogResponse?.data || [];
+  const total = auditLogResponse?.total || 0;
 
   const handleResetFilters = () => {
     setFilters({
@@ -124,36 +139,7 @@ export const ActivityLogPage: React.FC = () => {
       type: undefined,
       dateRange: null,
     });
-  };
-
-  const handleExportExcel = async () => {
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet("ActivityLogs");
-
-    worksheet.addRow([
-      "STT",
-      "Thời gian",
-      "Người thực hiện",
-      "Hành động",
-      "Module",
-      "Nội dung",
-    ]);
-    data.forEach((item, index) => {
-      worksheet.addRow([
-        index + 1,
-        formatDateTime(item.createdAt),
-        item.user?.username || item.userId || "Hệ thống",
-        TypeLabel[item.type!] || item.type,
-        ModuleLabel[item.module!] || item.module,
-        item.message,
-      ]);
-    });
-
-    const buffer = await workbook.xlsx.writeBuffer();
-    saveAs(
-      new Blob([buffer]),
-      `Lich_su_hoat_dong_${new Date().getTime()}.xlsx`,
-    );
+    setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
   const columns: ColumnsType<AuditLog> = [
@@ -163,9 +149,7 @@ export const ActivityLogPage: React.FC = () => {
       width: 60,
       align: "center",
       render: (_, __, index) =>
-        pagination.total -
-        (pagination.current - 1) * pagination.pageSize -
-        index,
+        total - (pagination.current - 1) * pagination.pageSize - index,
     },
     {
       title: "Thời gian",
@@ -223,53 +207,38 @@ export const ActivityLogPage: React.FC = () => {
   ];
 
   return (
-    <div className="activity-log-page">
-      <Card className="mb-4 shadow-sm border-0 rounded-2xl">
-        <Row gutter={[16, 16]} align="bottom">
-          <Col xs={24} sm={12} md={8} lg={10}>
-            <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-              Tìm kiếm thông điệp
-            </p>
-            <Input
-              placeholder="Tìm kiếm nội dung lịch sử..."
-              value={filters.search}
-              className="w-full h-12 rounded-2xl border-slate-100 shadow-sm"
-              onChange={(e) =>
-                setFilters({ ...filters, search: e.target.value })
-              }
-              allowClear
-              prefix={<FilterOutlined className="text-slate-400" />}
-            />
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={14}>
-            <Space size="middle" className="h-12 flex items-end">
-              <Button
-                type={showAdvancedFilters ? "primary" : "default"}
-                icon={<FilterOutlined />}
+    <div className="p-2 sm:p-6 lg:p-8 min-h-full">
+      <Card className="mb-6 shadow-sm border-0 rounded-3xl p-2 sm:p-4 bg-white">
+        <Row gutter={[16, 16]}>
+          <Col xs={24}>
+            <div className="flex items-center gap-2">
+              <div className="flex-1 min-w-0">
+                <SearchInput
+                  placeholder="Tìm kiếm nội dung lịch sử..."
+                  value={filters.search}
+                  width="100%"
+                  onChange={(value) =>
+                    setFilters({ ...filters, search: value })
+                  }
+                />
+              </div>
+              <AdvancedFilterButton
+                showAdvancedFilters={showAdvancedFilters}
                 onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
-              >
-                Bộ lọc nâng cao
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={handleResetFilters}
-                className="h-12 rounded-2xl border-slate-100 px-6 shadow-sm"
-              >
-                Làm mới
-              </Button>
-            </Space>
+              />
+              <ResetButton onClick={handleResetFilters} />
+            </div>
           </Col>
 
           {showAdvancedFilters && (
             <>
               <Col xs={24} sm={12} md={8} lg={6}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1 mt-2 sm:mt-0">
                   Phân mục (Module)
                 </p>
                 <Select
                   style={{ width: "100%" }}
-                  className="w-full h-12 rounded-2xl border-slate-100"
+                  className="w-full h-12 rounded-2xl"
                   placeholder="Tất cả module"
                   value={filters.module}
                   onChange={(val) => setFilters({ ...filters, module: val })}
@@ -283,12 +252,12 @@ export const ActivityLogPage: React.FC = () => {
                 </Select>
               </Col>
               <Col xs={24} sm={12} md={8} lg={6}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1 mt-2 sm:mt-0">
                   Loại hành động
                 </p>
                 <Select
                   style={{ width: "100%" }}
-                  className="w-full h-12 rounded-2xl border-slate-100"
+                  className="w-full h-12 rounded-2xl"
                   placeholder="Tất cả loại"
                   value={filters.type}
                   onChange={(val) => setFilters({ ...filters, type: val })}
@@ -302,15 +271,20 @@ export const ActivityLogPage: React.FC = () => {
                 </Select>
               </Col>
               <Col xs={24} sm={12} md={8} lg={8}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1 mt-2 sm:mt-0">
                   Khoảng thời gian
                 </p>
                 <RangePicker
                   style={{ width: "100%" }}
-                  className="w-full h-12 rounded-2xl border-slate-100"
+                  className="w-full h-12 rounded-2xl border-slate-200"
                   placeholder={["Từ ngày", "Đến ngày"]}
                   value={filters.dateRange}
-                  onChange={(val) => setFilters({ ...filters, dateRange: val })}
+                  onChange={(val) =>
+                    setFilters({
+                      ...filters,
+                      dateRange: val as [dayjs.Dayjs, dayjs.Dayjs] | null,
+                    })
+                  }
                 />
               </Col>
             </>
@@ -319,31 +293,15 @@ export const ActivityLogPage: React.FC = () => {
       </Card>
 
       <Card
+        className="shadow-sm border-0 rounded-3xl overflow-hidden bg-white"
         title={
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 py-3">
             <Title
               level={4}
-              style={{
-                margin: 0,
-                fontFamily: "sans-serif",
-                fontStyle: "italic",
-              }}
+              className="m-0 font-sans italic text-slate-800 text-lg sm:text-xl font-bold"
             >
               Nhật ký hoạt động hệ thống
             </Title>
-            <Button
-              type="primary"
-              icon={<DownloadOutlined />}
-              onClick={handleExportExcel}
-            >
-              Xuất lịch sử (Excel)
-            </Button>
           </div>
         }
       >
@@ -358,14 +316,12 @@ export const ActivityLogPage: React.FC = () => {
         <Pagination
           currentPage={pagination.current}
           pageSize={pagination.pageSize}
-          total={pagination.total}
+          total={total}
           onChange={({ page, limit }) => {
-            setPagination((prev) => ({
-              ...prev,
+            setPagination({
               current: page,
               pageSize: limit,
-            }));
-            fetchLogs(page, limit);
+            });
           }}
         />
       </Card>

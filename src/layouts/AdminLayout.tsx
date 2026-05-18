@@ -48,7 +48,7 @@ export default function AdminLayout() {
   }, [permissions, isAuthenticated, setPermissions, generateRoutes]);
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
+    <Layout style={{ height: "100vh", overflow: "hidden" }}>
       {/* Desktop: Sidebar bình thường */}
       {!isMobile && <Sidebar collapsed={collapsed} routes={accessRoutes} />}
 
@@ -59,29 +59,25 @@ export default function AdminLayout() {
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
           width={240}
-          styles={{
-            body: {
-              // padding: 0,
-              // display: "flex",
-              flexDirection: "column",
-              height: "100%",
-              overflow: "hidden",
-              background: "#001529",
-            },
-            header: { display: "none" },
+          bodyStyle={{
+            padding: 0,
+            display: "flex",
+            flexDirection: "column",
+            height: "100%",
+            background: "#ffffff",
           }}
-          style={{ zIndex: 1001 }}
+          headerStyle={{ display: "none" }}
         >
-          <Sidebar collapsed={false} routes={accessRoutes} />
+          <Sidebar collapsed={false} routes={accessRoutes} isDrawer />
         </Drawer>
       )}
 
-      <Layout>
+      <Layout style={{ overflowY: "auto", display: "flex", flexDirection: "column" }}>
         <Navbar
           collapsed={isMobile ? !mobileOpen : collapsed}
           toggle={handleToggle}
         />
-        <Content style={{ margin: 16 }}>
+        <Content style={{ margin: 16, flex: "1 1 auto" }}>
           <Outlet />
         </Content>
       </Layout>

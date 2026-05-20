@@ -27,6 +27,7 @@ import type {
   UpdatePasswordCommand,
   UpdateUserProfileCommand,
 } from "../../types/user";
+import { authApi } from "../../api/auth.api";
 
 const { Title, Text } = Typography;
 
@@ -66,17 +67,14 @@ const ProfilePage: React.FC = () => {
   });
 
   const changePasswordMutation = useMutation({
-    mutationFn: async (values: UpdatePasswordCommand) => {
-      if (!user?.id) throw new Error("User not found");
-      return userApi.changePassword(user.id, values.newPassword);
-    },
+    mutationFn: (values: UpdatePasswordCommand) =>
+      authApi.updatePassword(values),
     onSuccess: () => {
       message.success("Đổi mật khẩu thành công!");
       pwdForm.resetFields();
     },
     onError: (error) => {
-      console.error("Error changing password:", error);
-      message.error("Đổi mật khẩu thất bại!");
+      message.error(error.message || "Đổi mật khẩu thất bại!");
     },
   });
 

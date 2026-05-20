@@ -37,7 +37,9 @@ service.interceptors.response.use(
         const originalRequest = error.config;
         const status = error.response ? error.response.status : false;
 
-        if (status === 401 && !originalRequest._retry) {
+        const requestUrl = originalRequest?.url || '';
+
+        if (status === 401 && !originalRequest._retry && !requestUrl.includes('/auth/login')) {
             originalRequest._retry = true;
 
             const { setAccessToken, logout } = useAuthStore.getState();
@@ -60,14 +62,6 @@ service.interceptors.response.use(
             }
 
         }
-        let msg = '';
-        if (status) {
-            msg = error.response.data.message;
-        } else {
-            msg = error.message;
-        }
-        message.error(msg);
-
         return Promise.reject(error);
     }
 );

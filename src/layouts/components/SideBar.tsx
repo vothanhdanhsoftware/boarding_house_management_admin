@@ -1,6 +1,8 @@
 import { Menu, Layout, ConfigProvider } from "antd";
 import { Link, useLocation } from "react-router-dom";
+import { X } from "lucide-react";
 import type { Route } from "../../router";
+import { useState } from "react";
 
 const { Sider } = Layout;
 const { SubMenu } = Menu;
@@ -9,15 +11,18 @@ export default function Sidebar({
   routes,
   collapsed,
   isDrawer = false,
+  onClose,
 }: {
   routes: Route[];
   collapsed: boolean;
   isDrawer?: boolean;
+  onClose?: () => void;
 }) {
   const location = useLocation();
 
   const pathParts = location.pathname.split("/").filter(Boolean);
   const openKey = pathParts.length >= 2 ? `/admin/${pathParts[1]}` : "";
+  const [isHoverClose, setIsHoverClose] = useState(false);
 
   return (
     <ConfigProvider
@@ -38,7 +43,7 @@ export default function Sidebar({
       {isDrawer ? (
         <div
           style={{
-            width: 250,
+            width: 240,
             height: "100%",
             minHeight: 0,
             background: "#ffffff",
@@ -63,8 +68,9 @@ export default function Sidebar({
               overflow: "hidden",
               transition: "all 0.3s ease",
               display: "flex",
+              flexDirection: "row",
               alignItems: "center",
-              justifyContent: "center",
+              justifyContent: "space-between",
             }}
           >
             <Link
@@ -80,7 +86,43 @@ export default function Sidebar({
                 RIỀNG
               </span>
             </Link>
+            {/* Nút X đóng Drawer: hiện ở mobile/tablet */}
+            <button
+              onClick={onClose}
+              onMouseEnter={() => setIsHoverClose(true)}
+              onMouseLeave={() => setIsHoverClose(false)}
+              style={{
+                border: "none",
+                background: isHoverClose ? "rgba(79, 124, 255, 0.08)" : "transparent",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: 4,
+                borderRadius: 8,
+                color: isHoverClose ? "#4f7cff" : "#6b7280",
+                transition: "all 0.2s ease",
+                gap: 4,
+              }}
+            >
+              <X size={24} />
+              {/* Chữ "Đóng" chỉ hiện khi hover, trên desktop */}
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 500,
+                  maxWidth: isHoverClose ? 40 : 0,
+                  opacity: isHoverClose ? 1 : 0,
+                  overflow: "hidden",
+                  whiteSpace: "nowrap",
+                  transition: "all 0.2s ease",
+                }}
+              >
+                Đóng
+              </span>
+            </button>
           </div>
+
 
           <div
             className="custom-sidebar-scrollbar"
@@ -109,11 +151,14 @@ export default function Sidebar({
                         title={route.meta?.title}
                       >
                         {route.children.map((child) => {
-                          if (!child.path || !child.meta || child.hidden) return null;
+                          if (!child.path || !child.meta || child.hidden)
+                            return null;
                           const fullChildPath = `${fullRoutePath}/${child.path}`;
                           return (
                             <Menu.Item key={fullChildPath}>
-                              <Link to={fullChildPath}>{child.meta?.title}</Link>
+                              <Link to={fullChildPath}>
+                                {child.meta?.title}
+                              </Link>
                             </Menu.Item>
                           );
                         })}
@@ -214,11 +259,14 @@ export default function Sidebar({
                         title={route.meta?.title}
                       >
                         {route.children.map((child) => {
-                          if (!child.path || !child.meta || child.hidden) return null;
+                          if (!child.path || !child.meta || child.hidden)
+                            return null;
                           const fullChildPath = `${fullRoutePath}/${child.path}`;
                           return (
                             <Menu.Item key={fullChildPath}>
-                              <Link to={fullChildPath}>{child.meta?.title}</Link>
+                              <Link to={fullChildPath}>
+                                {child.meta?.title}
+                              </Link>
                             </Menu.Item>
                           );
                         })}

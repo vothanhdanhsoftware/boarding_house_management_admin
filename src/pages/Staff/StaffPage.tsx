@@ -44,12 +44,14 @@ import { Pagination } from "../../components/Pagination/Pagination";
 import { SearchInput } from "../../components/common/SearchInput";
 import { AdvancedFilterButton } from "../../components/common/AdvancedFilterButton";
 import { ResetButton } from "../../components/common/ResetButton";
+import { useIsMobile } from "../../hooks/useIsMobile";
 
 const { Title } = Typography;
 const { RangePicker } = DatePicker;
 
 export const StaffPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const isMobile = useIsMobile();
   const createModalRef = useRef<StaffCreateModalRef>(null);
   const detailModalRef = useRef<StaffDetailModalRef>(null);
   const editModalRef = useRef<StaffEditModalRef>(null);
@@ -221,7 +223,7 @@ export const StaffPage: React.FC = () => {
       title: "STT",
       dataIndex: "stt",
       key: "stt",
-      fixed: "left",
+      fixed: isMobile ? undefined : ("left" as const),
       render: (_, __, index: number) =>
         total - (pagination.current - 1) * pagination.pageSize - index,
     },
@@ -229,7 +231,7 @@ export const StaffPage: React.FC = () => {
       title: "Tên nhân viên",
       dataIndex: "fullName",
       key: "fullName",
-      fixed: "left",
+      fixed: isMobile ? undefined : ("left" as const),
       render: (text) => <strong>{text}</strong>,
     },
     {
@@ -311,7 +313,7 @@ export const StaffPage: React.FC = () => {
     {
       title: "Thao tác",
       key: "action",
-      fixed: "right",
+      fixed: isMobile ? undefined : ("right" as const),
       render: (_, record: Staff) => (
         <Space size="small">
           {/*Xem chi tiết*/}

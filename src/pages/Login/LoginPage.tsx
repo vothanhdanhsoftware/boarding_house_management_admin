@@ -8,6 +8,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { authApi } from "../../api/auth.api";
 import { useAuthStore } from "../../stores/auth.store";
+import { handleRequestError } from "../../utils/handleRequestError";
 
 const { Title, Text } = Typography;
 
@@ -34,9 +35,7 @@ const LoginPage: React.FC = () => {
       navigate("/admin/dashboard");
     } catch (error) {
       console.error("Login error:", error);
-      message.error(
-        error.response?.data?.message?.message || "Đăng nhập thất bại",
-      );
+      handleRequestError(error, form);
     } finally {
       setLoading(false);
     }
@@ -59,11 +58,8 @@ const LoginPage: React.FC = () => {
         <div className="relative z-10 w-full max-w-5xl px-4 flex flex-col md:flex-row items-center gap-12">
           {/* Welcome Text Section */}
           <div className="flex-1 text-white space-y-6 hidden md:block">
-            <div className="inline-block px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-sm font-medium mb-4">
-              Welcome to Management Portal
-            </div>
             <h1 className="text-5xl lg:text-7xl font-bold leading-tight">
-              Quản lý <br />
+              Hệ thống <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
                 Nhà trọ <br />A RIỀNG
               </span>
@@ -72,21 +68,6 @@ const LoginPage: React.FC = () => {
               Hệ thống quản lý chuyên nghiệp cho phòng trọ, căn hộ dịch vụ và
               chung cư mini.
             </p>
-            <div className="flex items-center gap-4 pt-4">
-              <div className="flex -space-x-3">
-                {[1, 2, 3, 4].map((i) => (
-                  <div
-                    key={i}
-                    className="w-10 h-10 rounded-full border-2 border-indigo-900 bg-indigo-200 flex items-center justify-center text-lg font-bold text-indigo-900 overflow-hidden"
-                  >
-                    <UserOutlined />
-                  </div>
-                ))}
-              </div>
-              <span className="text-sm text-white/60">
-                Join 500+ managers nationwide
-              </span>
-            </div>
           </div>
 
           {/* Login Card */}
@@ -103,7 +84,7 @@ const LoginPage: React.FC = () => {
                   Đăng nhập
                 </Title>
                 <Text className="text-gray-500 mt-2 block">
-                  Vui lòng nhập tài khoản để tiếp tục
+                  Nhập tài khoản để đăng nhập vào hệ thống
                 </Text>
               </div>
 
@@ -123,8 +104,11 @@ const LoginPage: React.FC = () => {
                   rules={[
                     {
                       required: true,
-                      type: "email",
-                      message: "Vui lòng nhập email hợp lệ",
+                      message: "Vui lòng nhập Email",
+                    },
+                    {
+                      pattern: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                      message: "Email không đúng định dạng",
                     },
                   ]}
                 >
@@ -175,7 +159,7 @@ const LoginPage: React.FC = () => {
                     htmlType="submit"
                     loading={loading}
                     block
-                    className="h-12 bg-indigo-600 hover:bg-indigo-700 border-none rounded-xl text-base font-bold flex items-center justify-center gap-2 group shadow-indigo-200 shadow-lg"
+                    className="h-12 bg-gradient-to-r from-indigo-600 to-purple-600 border-none rounded-xl text-base font-bold flex items-center justify-center gap-2 group shadow-indigo-200 shadow-lg"
                   >
                     <span>Truy cập hệ thống</span>
                     <ArrowRightOutlined className="group-hover:translate-x-1 transition-transform" />

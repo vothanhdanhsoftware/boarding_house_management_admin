@@ -5,6 +5,11 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface UpdatePasswordCommand {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface LoginResponse {
   user: User;
   access_token: string;

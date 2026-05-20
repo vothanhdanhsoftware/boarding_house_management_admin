@@ -1,210 +1,85 @@
-import { useState } from "react";
-import { HistoryOutlined } from "@ant-design/icons";
-import { useQuery } from "@tanstack/react-query";
-import type { ColumnsType } from "antd/es/table";
-import {
-  Button,
-  Card,
-  Col,
-  DatePicker,
-  Row,
-  Select,
-  Table,
-  Tag,
-  Typography,
-  Tooltip,
-} from "antd";
+import { useState, useEffect } from "react";
+import { Card, Col, DatePicker, Row, Select, Typography } from "antd";
+import dayjs from "dayjs";
 import { auditLogApi } from "../../api/auditLog.api";
-import {
-  type AuditLog,
-  AuditLogModule,
-  AuditLogType,
-} from "../../types/auditLog";
-import { formatDateTime } from "../../utils/dataFormat";
+import { type AuditLog, AuditLogModule, AuditLogType } from "../../types/auditLog";
+import { useIsMobile } from "../../hooks/useIsMobile";
 import { useDebounce } from "../../hooks/useDebounce";
-import { Pagination } from "../../components/Pagination/Pagination";
 import { SearchInput } from "../../components/common/SearchInput";
 import { AdvancedFilterButton } from "../../components/common/AdvancedFilterButton";
 import { ResetButton } from "../../components/common/ResetButton";
-import dayjs from "dayjs";
+import { AuditLogTable } from "../ActivityLog/components/ActivityLogTable";
+import { AuditLogCardList } from "../ActivityLog/components/ActivityLogCardList";
+import { ModuleLabel, TypeLabel } from "./constants";
 
-const { Title, Text } = Typography;
+const { Title } = Typography;
 const { RangePicker } = DatePicker;
 
-const ModuleLabel: Record<AuditLogModule, string> = {
-  [AuditLogModule.USER]: "Người dùng",
-  [AuditLogModule.STAFF]: "Nhân viên",
-  [AuditLogModule.TENANT]: "Khách thuê",
-  [AuditLogModule.ROOM]: "Phòng",
-  [AuditLogModule.ROOM_SERVICE]: "Dịch vụ phòng",
-  [AuditLogModule.CONTRACT]: "Hợp đồng",
-  [AuditLogModule.INVOICE]: "Hóa đơn",
-  [AuditLogModule.SERVICE]: "Dịch vụ",
-  [AuditLogModule.TRANSACTION]: "Giao dịch",
-  [AuditLogModule.BOARDING_HOUSE]: "Nhà trọ",
-};
-
-const TypeLabel: Record<AuditLogType, string> = {
-  [AuditLogType.CREATE]: "Thêm mới",
-  [AuditLogType.UPDATE]: "Cập nhật",
-  [AuditLogType.DELETE]: "Xóa",
-  [AuditLogType.LOGIN]: "Đăng nhập",
-  [AuditLogType.LOGOUT]: "Đăng xuất",
-  [AuditLogType.CHANGE_STATUS]: "Đổi trạng thái",
-  [AuditLogType.PAYMENT]: "Thanh toán",
-  [AuditLogType.TEXT]: "Ghi chú",
-};
-
-const TypeColor: Record<AuditLogType, string> = {
-  [AuditLogType.CREATE]: "green",
-  [AuditLogType.UPDATE]: "blue",
-  [AuditLogType.DELETE]: "red",
-  [AuditLogType.LOGIN]: "cyan",
-  [AuditLogType.LOGOUT]: "volcano",
-  [AuditLogType.CHANGE_STATUS]: "purple",
-  [AuditLogType.PAYMENT]: "gold",
-  [AuditLogType.TEXT]: "default",
-};
-
 export const ActivityLogPage: React.FC = () => {
+  const isMobile = useIsMobile();
+
   const [filters, setFilters] = useState({
     search: "",
     module: undefined as AuditLogModule | undefined,
     type: undefined as AuditLogType | undefined,
     dateRange: null as [dayjs.Dayjs, dayjs.Dayjs] | null,
   });
-  const debounceSearch = useDebounce(filters.search, 500);
-
-  const [pagination, setPagination] = useState({
-    current: 1,
-    pageSize: 10,
-  });
+  const debouncedSearch = useDebounce(filters.search, 500); // chỉ debounce search
+  const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [data, setData] = useState<AuditLog[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
 
-  // Chuẩn React 18: Đặt lại trang 1 trực tiếp khi các bộ lọc thay đổi trong lúc render
-  const [prevSearch, setPrevSearch] = useState(debounceSearch);
-  const [prevModule, setPrevModule] = useState(filters.module);
-  const [prevType, setPrevType] = useState(filters.type);
-  const [prevDateRange, setPrevDateRange] = useState(filters.dateRange);
-
-  if (
-    debounceSearch !== prevSearch ||
-    filters.module !== prevModule ||
-    filters.type !== prevType ||
-    filters.dateRange !== prevDateRange
-  ) {
-    setPrevSearch(debounceSearch);
-    setPrevModule(filters.module);
-    setPrevType(filters.type);
-    setPrevDateRange(filters.dateRange);
-    if (pagination.current !== 1) {
-      setPagination((prev) => ({ ...prev, current: 1 }));
-    }
-  }
-
-  // Sử dụng React Query quản lý tự động việc tải dữ liệu và trạng thái loading
-  const { data: auditLogResponse, isFetching: loading } = useQuery({
-    queryKey: [
-      "auditLogs",
-      pagination.current,
-      pagination.pageSize,
-      debounceSearch,
-      filters.module,
-      filters.type,
-      filters.dateRange?.[0]?.toISOString(),
-      filters.dateRange?.[1]?.toISOString(),
-    ],
-    queryFn: async () => {
+  const fetchAuditLogs = async () => {
+    setLoading(true);
+    try {
       const res = await auditLogApi.getAuditLogs({
         page: pagination.current,
         limit: pagination.pageSize,
-        search: debounceSearch,
+        search: debouncedSearch,
         module: filters.module,
         type: filters.type,
         startDate: filters.dateRange?.[0]?.toISOString(),
         endDate: filters.dateRange?.[1]?.toISOString(),
       });
-      return res;
-    },
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const data = auditLogResponse?.data || [];
-  const total = auditLogResponse?.total || 0;
-
-  const handleResetFilters = () => {
-    setFilters({
-      search: "",
-      module: undefined,
-      type: undefined,
-      dateRange: null,
-    });
-    setPagination((prev) => ({ ...prev, current: 1 }));
+      setData(res.data || []);
+      setTotal(res.total || 0);
+    } catch (error) {
+      console.error("Lỗi khi tải nhật ký hoạt động:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const columns: ColumnsType<AuditLog> = [
-    {
-      title: "STT",
-      key: "stt",
-      width: 60,
-      align: "center",
-      render: (_, __, index) =>
-        total - (pagination.current - 1) * pagination.pageSize - index,
-    },
-    {
-      title: "Thời gian",
-      dataIndex: "createdAt",
-      key: "createdAt",
-      width: 180,
-      render: (date) => <Text>{formatDateTime(date)}</Text>,
-    },
-    {
-      title: "Người thực hiện",
-      dataIndex: "user",
-      key: "user",
-      width: 150,
-      render: (user) => <Text strong>{user?.username || "N/A"}</Text>,
-    },
-    {
-      title: "Hành động",
-      dataIndex: "type",
-      key: "type",
-      width: 130,
-      render: (type: AuditLogType) => (
-        <Tag color={TypeColor[type]} style={{ borderRadius: "6px" }}>
-          {TypeLabel[type] || type}
-        </Tag>
-      ),
-    },
-    {
-      title: "Phân mục",
-      dataIndex: "module",
-      key: "module",
-      width: 130,
-      render: (module: AuditLogModule) => (
-        <Tag color="cyan" style={{ borderRadius: "6px" }}>
-          {ModuleLabel[module] || module}
-        </Tag>
-      ),
-    },
-    {
-      title: "Nội dung",
-      dataIndex: "message",
-      key: "message",
-      render: (message) => <Text italic>{message}</Text>,
-    },
-    {
-      title: "Chi tiết",
-      key: "details",
-      width: 100,
-      align: "center",
-      render: () => (
-        <Tooltip title="Xem chi tiết (Tính năng đang phát triển)">
-          <Button type="text" icon={<HistoryOutlined />} disabled />
-        </Tooltip>
-      ),
-    },
-  ];
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchAuditLogs();
+  }, [
+    pagination.current,
+    pagination.pageSize,
+    debouncedSearch,
+    filters.module,
+    filters.type,
+    filters.dateRange,
+  ]);
+
+  const handleResetFilters = () => {
+    setFilters({ search: "", module: undefined, type: undefined, dateRange: null });
+  };
+
+  const handlePageChange = ({ page, limit }: { page: number; limit: number }) => {
+    setPagination({ current: page, pageSize: limit });
+  };
+
+  const sharedProps = {
+    data,
+    loading,
+    total,
+    currentPage: pagination.current,
+    pageSize: pagination.pageSize,
+    onPageChange: handlePageChange,
+  };
 
   return (
     <div className="p-2 sm:p-6 lg:p-8 min-h-full">
@@ -217,9 +92,7 @@ export const ActivityLogPage: React.FC = () => {
                   placeholder="Tìm kiếm nội dung lịch sử..."
                   value={filters.search}
                   width="100%"
-                  onChange={(value) =>
-                    setFilters({ ...filters, search: value })
-                  }
+                  onChange={(value) => setFilters({ ...filters, search: value })}
                 />
               </div>
               <AdvancedFilterButton
@@ -245,9 +118,7 @@ export const ActivityLogPage: React.FC = () => {
                   allowClear
                 >
                   {Object.entries(ModuleLabel).map(([key, value]) => (
-                    <Select.Option key={key} value={key}>
-                      {value}
-                    </Select.Option>
+                    <Select.Option key={key} value={key}>{value}</Select.Option>
                   ))}
                 </Select>
               </Col>
@@ -264,9 +135,7 @@ export const ActivityLogPage: React.FC = () => {
                   allowClear
                 >
                   {Object.entries(TypeLabel).map(([key, value]) => (
-                    <Select.Option key={key} value={key}>
-                      {value}
-                    </Select.Option>
+                    <Select.Option key={key} value={key}>{value}</Select.Option>
                   ))}
                 </Select>
               </Col>
@@ -305,25 +174,10 @@ export const ActivityLogPage: React.FC = () => {
           </div>
         }
       >
-        <Table
-          columns={columns}
-          dataSource={data}
-          rowKey="id"
-          loading={loading}
-          pagination={false}
-          scroll={{ x: "max-content" }}
-        />
-        <Pagination
-          currentPage={pagination.current}
-          pageSize={pagination.pageSize}
-          total={total}
-          onChange={({ page, limit }) => {
-            setPagination({
-              current: page,
-              pageSize: limit,
-            });
-          }}
-        />
+        {isMobile
+          ? <AuditLogCardList {...sharedProps} />
+          : <AuditLogTable {...sharedProps} />
+        }
       </Card>
     </div>
   );

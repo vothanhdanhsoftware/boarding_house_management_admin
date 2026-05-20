@@ -13,7 +13,9 @@ export default function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const isMobile = useIsMobile();
-
+  const setOpenSidebar = (open: boolean) => {
+    setMobileOpen(open);
+  };
   const location = useLocation();
   const [prevPath, setPrevPath] = useState(location.pathname);
   const [prevIsMobile, setPrevIsMobile] = useState(isMobile);
@@ -68,7 +70,7 @@ export default function AdminLayout() {
           }}
           headerStyle={{ display: "none" }}
         >
-          <Sidebar collapsed={false} routes={accessRoutes} isDrawer />
+          <Sidebar collapsed={false} routes={accessRoutes} isDrawer onClose={() => setOpenSidebar(false)} />
         </Drawer>
       )}
 

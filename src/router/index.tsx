@@ -23,7 +23,7 @@ import ProfilePage from "../pages/Profile/ProfilePage";
 import { UserPage } from "../pages/User/UserPage";
 import { StaffPage } from "../pages/Staff/StaffPage";
 import { ProtectedRoute } from "../components/ProtectedRoute";
-import { RoomManagementPage } from "../pages/RoomManagement/RoomManagementPage";
+import { InvoicePage } from "../pages/Invoice/InvoicePage";
 import { ActivityLogPage } from "../pages/ActivityLog/ActivityLogPage";
 import { ContractPage } from "../pages/Contract/ContractPage";
 import { ContractCreate } from "../pages/Contract/ContractCreate";
@@ -90,12 +90,12 @@ export const adminRoutes: Route[] = [
     permissions: ["room:read"],
   },
   {
-    path: "room-management",
+    path: "invoices",
     meta: {
-      title: "Quản lý phòng",
+      title: "Hóa đơn điện nước",
       icon: <ProductOutlined />,
     },
-    element: <RoomManagementPage />,
+    element: <InvoicePage />,
   },
   {
     path: "services",

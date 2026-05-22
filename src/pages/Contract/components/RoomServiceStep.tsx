@@ -26,11 +26,11 @@ import {
   ClockCircleOutlined,
   WalletOutlined,
 } from "@ant-design/icons";
-import { RoomStatus, type Room } from "../../types/room";
-import type { Service } from "../../types/service";
+import { RoomStatus, type Room } from "../../../types/room";
+import type { Service } from "../../../types/service";
 import type { FormInstance } from "antd";
-import { ServiceType } from "../../types/service";
-import { formatCurrency } from "../../utils/helper";
+import { ServiceType } from "../../../types/service";
+import { formatCurrency } from "../../../utils/helper";
 
 interface Props {
   rooms: Room[];

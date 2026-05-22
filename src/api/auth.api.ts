@@ -1,5 +1,5 @@
 import { request } from "../utils/request"
-import type { LoginRequest, LoginResponse, UpdatePasswordCommand } from "../types/auth"
+import type { LoginRequest, LoginResponse, UpdatePassword } from "../types/auth"
 
 export const authApi = {
     login: (data: LoginRequest): Promise<LoginResponse> =>
@@ -17,7 +17,7 @@ export const authApi = {
             method: "post",
         }),
 
-    updatePassword: (data: UpdatePasswordCommand) =>
+    updatePassword: (data: UpdatePassword) =>
         request({
             url: "/auth/update-password",
             method: "post",

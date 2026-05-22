@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Card,
   Form,
@@ -18,78 +18,61 @@ import {
   LockOutlined,
   CameraOutlined,
   SaveOutlined,
-  SafetyCertificateOutlined,
 } from "@ant-design/icons";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { userApi } from "../../api/user.api";
 import { formatDate } from "../../utils/dataFormat";
-import type {
-  UpdatePasswordCommand,
-  UpdateUserProfileCommand,
-} from "../../types/user";
+import type { User } from "../../types/user";
+import { userApi } from "../../api/user.api";
+import type { ChangePasswordForm } from "../../types/auth";
 import { authApi } from "../../api/auth.api";
+import { handleRequestError } from "../../utils/handleRequestError";
+
 
 const { Title, Text } = Typography;
 
 const ProfilePage: React.FC = () => {
-  const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const [pwdForm] = Form.useForm();
-
-  const { data: user, isLoading: isFetchingUser } = useQuery({
-    queryKey: ["profile"],
-    queryFn: userApi.getProfile,
-  });
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      form.setFieldsValue({
-        username: user.username,
-        email: user.email,
-        phone: user.phone,
-      });
+    const fetchProfile = async () => {
+      try {
+        setLoading(true);
+        const response = await userApi.getProfile();
+        console.log("User profile:", response);
+        setUser(response);
+        form.setFieldsValue({
+          username: response.username,
+          email: response.email,
+          phone: response.phone,
+        });
+        setLoading(false);
+      } catch (error) {
+        console.error(error);
+        message.error("Không tải được thông tin người dùng");
+        setLoading(false);
+      } finally {
+        setLoading(false);
+      }
     }
-  }, [user, form]);
+    fetchProfile();
+  }, [form]);
 
-  const updateProfileMutation = useMutation({
-    mutationFn: async (values: UpdateUserProfileCommand) => {
-      if (!user?.id) throw new Error("User not found");
-      return userApi.updateUserProfile(user.id, values);
-    },
-    onSuccess: () => {
-      message.success("Cập nhật thông tin thành công!");
-      queryClient.invalidateQueries({ queryKey: ["profile"] });
-    },
-    onError: (error) => {
-      console.error("Error updating profile:", error);
-      message.error("Cập nhật thông tin thất bại!");
-    },
-  });
-
-  const changePasswordMutation = useMutation({
-    mutationFn: (values: UpdatePasswordCommand) =>
-      authApi.updatePassword(values),
-    onSuccess: () => {
-      message.success("Đổi mật khẩu thành công!");
+  
+  const handleChangePassword = async (values: ChangePasswordForm) => {
+    try {
+      setLoading(true);
+      await authApi.updatePassword(values);
+      message.success("Đổi mật khẩu thành công");
       pwdForm.resetFields();
-    },
-    onError: (error) => {
-      message.error(error.message || "Đổi mật khẩu thất bại!");
-    },
-  });
-
-  const handleUpdateProfile = (values: UpdateUserProfileCommand) => {
-    updateProfileMutation.mutate(values);
+    } catch (error) {
+      console.error(error);
+      handleRequestError(error);
+    } finally {
+      setLoading(false);
+    }
   };
-
-  const handleChangePassword = (values: UpdatePasswordCommand) => {
-    changePasswordMutation.mutate(values);
-  };
-
-  const loading =
-    isFetchingUser ||
-    updateProfileMutation.isPending ||
-    changePasswordMutation.isPending;
 
   return (
     <div className="p-6 max-w-[1200px] mx-auto space-y-8 animate-fade-in">
@@ -188,7 +171,6 @@ const ProfilePage: React.FC = () => {
                         form={form}
                         layout="vertical"
                         requiredMark={false}
-                        onFinish={handleUpdateProfile}
                         className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4"
                       >
                         <Form.Item
@@ -259,21 +241,6 @@ const ProfilePage: React.FC = () => {
                   ),
                   children: (
                     <div className="py-6 space-y-8 animate-slide-up">
-                      <div className="bg-amber-50 p-6 rounded-3xl flex items-start gap-4">
-                        <div className="p-3 bg-white rounded-2xl shadow-sm">
-                          <SafetyCertificateOutlined className="text-2xl text-amber-500" />
-                        </div>
-                        <div>
-                          <p className="font-bold text-amber-900 mb-1">
-                            Mật khẩu mạnh bảo vệ bạn tốt hơn
-                          </p>
-                          <p className="text-amber-700 text-sm">
-                            Nên sử dụng ít nhất 8 ký tự bao gồm chữ cái, số và
-                            ký tự đặc biệt.
-                          </p>
-                        </div>
-                      </div>
-
                       <Form
                         form={pwdForm}
                         layout="vertical"
@@ -282,7 +249,7 @@ const ProfilePage: React.FC = () => {
                         className="max-w-md space-y-4"
                       >
                         <Form.Item
-                          name="oldPassword"
+                          name="currentPassword"
                           label={
                             <span className="font-bold text-gray-600">
                               Mật khẩu hiện tại
@@ -332,19 +299,19 @@ const ProfilePage: React.FC = () => {
                               required: true,
                               message: "Vui lòng xác nhận mật khẩu mới",
                             },
-                            ({ getFieldValue }) => ({
-                              validator(_, value) {
-                                if (
-                                  !value ||
-                                  getFieldValue("newPassword") === value
-                                ) {
-                                  return Promise.resolve();
-                                }
-                                return Promise.reject(
-                                  new Error("Mật khẩu xác nhận chưa khớp!"),
-                                );
-                              },
-                            }),
+                            // ({ getFieldValue }) => ({
+                            //   validator(_, value) {
+                            //     if (
+                            //       !value ||
+                            //       getFieldValue("newPassword") === value
+                            //     ) {
+                            //       return Promise.resolve();
+                            //     }
+                            //     return Promise.reject(
+                            //       new Error("Mật khẩu xác nhận chưa khớp!"),
+                            //     );
+                            //   },
+                            // }),
                           ]}
                         >
                           <Input.Password

@@ -23,6 +23,7 @@ export interface Tenant {
   email: string;
   idNumber: string;
   address?: string;
+  permanentAddress?: string;
   dateOfBirth?: string;
   gender?: string;
   note?: string;
@@ -72,4 +73,3 @@ export interface GetTenantParams {
   gender?: string;
   createdAt?: Date;
 }
-

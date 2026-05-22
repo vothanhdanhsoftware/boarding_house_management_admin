@@ -3,11 +3,11 @@ import React, { useRef } from "react";
 import { Button, Divider } from "antd";
 import { CheckCircleOutlined } from "@ant-design/icons";
 import SignaturePad from "./SignaturePad";
-import type { Room } from "../../types/room";
-import type { Tenant } from "../../types/tenant";
-import type { Service } from "../../types/service";
-import { formatCurrency, getFullUrl } from "../../utils/helper";
-import { RULES, TERMINATION_RULES } from "../../utils/ruleContract";
+import type { Room } from "../../../types/room";
+import type { Tenant } from "../../../types/tenant";
+import type { Service } from "../../../types/service";
+import { formatCurrency, getFullUrl } from "../../../utils/helper";
+import { RULES, TERMINATION_RULES } from "../../../utils/ruleContract";
 
 interface Props {
   tenant: Tenant;
@@ -330,14 +330,20 @@ const ContractPreviewStep: React.FC<Props> = ({
           {/* Bên A */}
           <div className="flex flex-col items-center">
             <div className="font-bold text-base mb-1">Bên Cho Thuê Ký Tên</div>
-            <div className="text-xs text-gray-400 mb-12">(Ký, ghi rõ họ tên)</div>
-            <div className="font-bold text-[#0f2240] mt-auto">{displayLandlord?.name}</div>
+            <div className="text-xs text-gray-400 mb-12">
+              (Ký, ghi rõ họ tên)
+            </div>
+            <div className="font-bold text-[#0f2240] mt-auto">
+              {displayLandlord?.name}
+            </div>
           </div>
 
           {/* Bên B */}
           <div className="flex flex-col items-center">
             <div className="font-bold text-base mb-1">Bên Thuê Ký Tên</div>
-            <div className="text-xs text-gray-400 mb-4">(Ký, ghi rõ họ tên)</div>
+            <div className="text-xs text-gray-400 mb-4">
+              (Ký, ghi rõ họ tên)
+            </div>
             {signatureImage ? (
               <img
                 src={getFullUrl(signatureImage)}
@@ -347,7 +353,9 @@ const ContractPreviewStep: React.FC<Props> = ({
             ) : (
               <div className="h-16" />
             )}
-            <div className="font-bold text-[#0f2240] mt-auto">{tenant?.fullName}</div>
+            <div className="font-bold text-[#0f2240] mt-auto">
+              {tenant?.fullName}
+            </div>
           </div>
         </div>
       </div>
@@ -380,7 +388,11 @@ const ContractPreviewStep: React.FC<Props> = ({
 
       {/* Action buttons */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mt-6">
-        <Button size="large" onClick={onBack} className="rounded-xl font-medium w-full sm:w-auto">
+        <Button
+          size="large"
+          onClick={onBack}
+          className="rounded-xl font-medium w-full sm:w-auto"
+        >
           ← Quay lại
         </Button>
         <Button

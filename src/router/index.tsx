@@ -27,6 +27,7 @@ import { InvoicePage } from "../pages/Invoice/InvoicePage";
 import { ActivityLogPage } from "../pages/ActivityLog/ActivityLogPage";
 import { ContractPage } from "../pages/Contract/ContractPage";
 import { ContractCreate } from "../pages/Contract/ContractCreate";
+import { ContractDetal } from "../pages/Contract/ContractDetal";
 
 export interface Route {
   path?: string;
@@ -126,6 +127,14 @@ export const adminRoutes: Route[] = [
           title: "Tạo hợp đồng",
         },
         element: <ContractCreate />,
+      },
+      {
+        path: ":id",
+        meta: {
+          title: "Chi tiết hợp đồng",
+        },
+        element: <ContractDetal />,
+        hidden: true,
       },
     ],
   },

@@ -1,4 +1,3 @@
-// src/pages/Contract/TenantStep.tsx
 import React from "react";
 import {
   Form,
@@ -22,8 +21,8 @@ import {
   CalendarOutlined,
   GroupOutlined,
 } from "@ant-design/icons";
-import type { Tenant } from "../../types/tenant";
-import { formatDate } from "../../utils/dataFormat";
+import type { Tenant } from "../../../types/tenant";
+import { formatDate } from "../../../utils/dataFormat";
 
 const { Option } = Select;
 

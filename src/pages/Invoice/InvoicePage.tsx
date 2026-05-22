@@ -125,12 +125,6 @@ const [currentRoomId, setCurrentRoomId] = useState<string>(ROOMS[0]?.id || '');
     return invoicesMap.get(roomId) || [];
   }, [invoicesMap]);
 
-  const getTotalInvoicesCount = useCallback((): number => {
-    let total = 0;
-    for (const [, arr] of invoicesMap.entries()) total += arr.length;
-    return total;
-  }, [invoicesMap]);
-
   const createInvoice = useCallback((room: Room, data: CreateInvoiceData): Invoice | null => {
     const electricUsage = calculateUsage(data.electricOld, data.electricNew);
     const waterUsage = calculateUsage(data.waterOld, data.waterNew);
@@ -309,8 +303,6 @@ const [currentRoomId, setCurrentRoomId] = useState<string>(ROOMS[0]?.id || '');
 const currentRoom = ROOMS.find(r => r.id === currentRoomId);
 const currentInvoices = currentRoom ? getRoomInvoices(currentRoom.id) : [];
 
-  const totalInvoices = getTotalInvoicesCount();
-
   const electricUsage = Math.max(0, electricNew - electricOld);
   const waterUsage = Math.max(0, waterNew - waterOld);
   const servicesTotal = selectedServices.reduce((sum, svId) => {
@@ -322,18 +314,6 @@ const currentInvoices = currentRoom ? getRoomInvoices(currentRoom.id) : [];
 
   return (
     <div className="max-w-[1600px] mx-auto px-4 py-5 md:px-6">
-      {/* Header */}
-      <div className="flex justify-between items-center flex-wrap gap-4 mb-6">
-        <h1 className="text-2xl md:text-3xl font-extrabold bg-gradient-to-r from-[#1e3a5f] to-[#2c6e8f] bg-clip-text text-transparent">
-          <i className="fas fa-file-invoice-dollar mr-2"></i>
-          TrọPulse - Quản lý hóa đơn
-        </h1>
-        <div className="bg-white px-5 py-2 rounded-full flex gap-5 shadow-sm text-sm font-semibold">
-          <span><i className="fas fa-door-open mr-1"></i> {ROOMS.length} phòng</span>
-          <span><i className="fas fa-receipt mr-1"></i> {totalInvoices} hóa đơn</span>
-        </div>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-6">
         {/* Cột trái: Danh sách phòng dạng nút lưới */}
         <div className="bg-white rounded-2xl shadow-md overflow-hidden h-fit">

@@ -28,6 +28,7 @@ import { ActivityLogPage } from "../pages/ActivityLog/ActivityLogPage";
 import { ContractPage } from "../pages/Contract/ContractPage";
 import { ContractCreate } from "../pages/Contract/ContractCreate";
 import { ContractDetal } from "../pages/Contract/ContractDetal";
+import { ChatPage } from "../pages/Chat/ChatPage";
 
 export interface Route {
   path?: string;
@@ -144,11 +145,7 @@ export const adminRoutes: Route[] = [
       title: "Chat",
       icon: <MessageOutlined />,
     },
-    element: (
-      <div className="flex items-center justify-center h-[80vh] w-full">
-        Tính năng đang phát triển...
-      </div>
-    ),
+    element: <ChatPage />,
   },
   {
     path: "assets",

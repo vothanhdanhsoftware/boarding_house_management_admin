@@ -70,16 +70,23 @@ export default function AdminLayout() {
           }}
           headerStyle={{ display: "none" }}
         >
-          <Sidebar collapsed={false} routes={accessRoutes} isDrawer onClose={() => setOpenSidebar(false)} />
+          <Sidebar
+            collapsed={false}
+            routes={accessRoutes}
+            isDrawer
+            onClose={() => setOpenSidebar(false)}
+          />
         </Drawer>
       )}
 
-      <Layout style={{ overflowY: "auto", display: "flex", flexDirection: "column" }}>
+      <Layout
+        style={{ overflowY: "auto", display: "flex", flexDirection: "column" }}
+      >
         <Navbar
           collapsed={isMobile ? !mobileOpen : collapsed}
           toggle={handleToggle}
         />
-        <Content style={{ margin: 16, flex: "1 1 auto" }}>
+        <Content style={{ margin: 8, flex: "1 1 auto" }}>
           <Outlet />
         </Content>
       </Layout>

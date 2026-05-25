@@ -1,17 +1,32 @@
+import type { GetConversationsParams } from "../../types/chat";
+
+export const queryConfig = {
+  staleTime: 1000 * 30, // 30 giây dữ liệu tạm coi là cũ
+  gcTime: 1000 * 60 * 5, // 5 phút xóa cache nếu không dùng
+};
+
 export const chatQueryKeys = {
   conversations: {
-    all: ["conversations"] as const,
-    list: (params: { search?: string; page?: number; limit?: number }) =>
-      [...chatQueryKeys.conversations.all, "list", params] as const,
-    detail: (id: number) =>
-      [...chatQueryKeys.conversations.all, "detail", id] as const,
+    all: ["chat-conversations"] as const,
+    lists: () => [...chatQueryKeys.conversations.all, "list"] as const,
+    list: (params?: GetConversationsParams) =>
+      [
+        ...chatQueryKeys.conversations.lists(),
+        {
+          search: params?.search ?? "",
+          limit: params?.limit ?? 20,
+          page: params?.page ?? 1,
+        },
+      ] as const,
+    details: () => [...chatQueryKeys.conversations.all, "detail"] as const,
+    detail: (conversationId: number) =>
+      [...chatQueryKeys.conversations.details(), conversationId] as const,
   },
 
   messages: {
     all: ["chat-messages"] as const,
-    list: (conversationId: number, page?: number) =>
-      [...chatQueryKeys.messages.all, conversationId, page] as const,
+    lists: () => [...chatQueryKeys.messages.all, "list"] as const,
     infinite: (conversationId: number) =>
-      [...chatQueryKeys.messages.all, "infinite", conversationId] as const,
+      [...chatQueryKeys.messages.lists(), { conversationId }] as const,
   },
 };

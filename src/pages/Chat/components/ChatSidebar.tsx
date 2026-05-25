@@ -85,13 +85,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {getConversationName(conv)}
               </p>
               <div className="flex items-center text-[14px] text-gray-500 mt-0.5">
-                <p className="truncate m-0 p-0">
+                <p className="truncate m-0 p-0 text-sm font-normal">
                   {conv.lastMessagePreview || "Chưa có tin nhắn"}
                 </p>
                 {conv.lastMessageAt && (
                   <span className="flex-shrink-0">
                     <span className="mx-1.5 text-gray-300 font-bold">·</span>
-                    {formatRelativeTimeShort(conv.lastMessageAt)}
+                    {formatRelativeTimeShort(new Date(conv.lastMessageAt))}
                   </span>
                 )}
               </div>

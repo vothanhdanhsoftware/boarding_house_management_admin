@@ -4,7 +4,7 @@ import { ConversationType, type Conversation } from "../../../types/chat";
 import { useAuthStore } from "../../../stores/auth.store";
 
 interface ChatAvatarProps {
-  conversation: Conversation;
+  conversation?: Conversation | null; // Cho phép undefined/null
   size?: "sm" | "md" | "lg";
 }
 
@@ -12,33 +12,54 @@ export const ChatAvatar: React.FC<ChatAvatarProps> = ({
   conversation,
   size = "md",
 }) => {
-  const currentUser = useAuthStore((s) => s.user); // Lấy thông tin user hiện tại
+  const currentUser = useAuthStore((s) => s.user);
 
   const dim =
     size === "sm"
-      ? "w-7 h-7 text-xs"
+      ? "w-8 h-8 text-base" // Tăng kích thước avatar + chữ
       : size === "lg"
-        ? "w-20 h-20 text-2xl"
-        : "w-12 h-12 text-sm";
+        ? "w-20 h-20 text-3xl"
+        : "w-12 h-12 text-lg";
 
-  // Lấy avatar hoặc tên
-  let avatarUrl = conversation.avatarUrl;
-  let displayTitle = conversation.name || "";
-
-  if (conversation.type === ConversationType.INDIVIDUAL) {
-    // Tìm thành viên không phải là mình
-    const ortherMember = conversation.conversationMembers.find(
-      (m) => m.userId !== currentUser?.id,
+  // Bảo vệ nếu không có conversation
+  if (!conversation) {
+    return (
+      <div
+        className={`${dim} rounded-full bg-gray-400 flex items-center justify-center text-white font-semibold`}
+      >
+        ?
+      </div>
     );
-    displayTitle = ortherMember?.user?.username || "User";
-    avatarUrl = ortherMember?.user?.avatarUrl || null;
   }
 
-  // Lấy 2 chữ cái đầu tiên của tên làm đại diện
-  const initial = displayTitle.substring(0, 2).toUpperCase();
+  // Lấy avatar hoặc tên
+  let avatarUrl: string | null = null;
+  let displayTitle: string = "";
+
+  if (conversation.type === ConversationType.INDIVIDUAL) {
+    const otherMember = conversation.conversationMembers?.find(
+      (m) => m.userId !== currentUser?.id,
+    );
+
+    if (otherMember?.user) {
+      displayTitle = otherMember.user.username || "User";
+      avatarUrl = otherMember.user.avatarUrl || null;
+    }
+  } else {
+    // Group
+    avatarUrl = conversation.avatarUrl || null;
+    displayTitle = conversation.name || "Group";
+  }
+
+  if (avatarUrl?.trim() === "") {
+    avatarUrl = null;
+  }
+
+  // Lấy 2 chữ cái đầu tiên
+  const initial = displayTitle.trim().substring(0, 2).toUpperCase();
 
   return (
-    <div className="relative flex-shrink-0">
+    <div className="relative flex-shrink-0" key={conversation.id}>
       {avatarUrl ? (
         <img
           src={avatarUrl}
@@ -58,7 +79,7 @@ export const ChatAvatar: React.FC<ChatAvatarProps> = ({
         </div>
       )}
 
-      {/* Đèn xanh báo online (chỉ hiển thị cho chat cá nhân) */}
+      {/* Online indicator */}
       {conversation.type === ConversationType.INDIVIDUAL && (
         <div
           className={`absolute bottom-0 right-0 ${size === "sm" ? "w-2 h-2" : "w-3 h-3"} bg-green-500 rounded-full border-2 border-white`}

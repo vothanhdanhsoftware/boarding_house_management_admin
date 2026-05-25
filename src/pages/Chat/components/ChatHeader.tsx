@@ -1,34 +1,32 @@
 import React from "react";
 import { ArrowLeft, Info, Phone, Video } from "lucide-react";
-import { type Conversation } from "../../../types/chat";
+import { ConversationType, type Conversation } from "../../../types/chat";
 import { ChatAvatar } from "./ChatAvatar";
+import { useAuthStore } from "../../../stores/auth.store";
 
 interface ChatHeaderProps {
   conversation: Conversation;
-  currentUserId: number;
+  currentUserId?: number;
   onBack: () => void;
 }
 
 export const ChatHeader: React.FC<ChatHeaderProps> = ({
   conversation,
-  currentUserId,
   onBack,
 }) => {
-  const getConversationName = () => {
-    if (conversation.type === "GROUP") {
-      return conversation.name || "Trò chuyện nhóm";
+  const user = useAuthStore((s) => s.user);
+
+  // 1. Hàm helper xử lý lấy tên hiển thị chuẩn cho từng loại cuộc hội thoại
+  const getConversationName = (conversation: Conversation) => {
+    if (conversation.type === ConversationType.GROUP) {
+      return conversation.name || "Nhóm";
     }
 
-    // Nếu là chat 1-1 (INDIVIDUAL), tìm thành viên khác với mình
     const otherMember = conversation.conversationMembers?.find(
-      (member) => Number(member.userId) !== Number(currentUserId),
+      (m) => m.userId !== user?.id,
     );
-
-    // Trả về username của người kia, nếu không tìm thấy thì fallback về name phòng
-    return otherMember?.user?.username || conversation.name || "Người dùng";
+    return otherMember?.user?.username || "Người dùng hệ thống";
   };
-
-  const displayName = getConversationName();
   return (
     <header className="h-16 border-b border-gray-200 bg-white px-4 flex items-center justify-between flex-shrink-0">
       <div className="flex items-center gap-3">
@@ -42,7 +40,9 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
         <ChatAvatar conversation={conversation} size="md" />
 
         <div>
-          <h3 className="font-semibold text-base p-0 m-0">{displayName}</h3>
+          <h3 className="font-semibold text-base p-0 m-0">
+            {getConversationName(conversation)}
+          </h3>
           <p className="text-[13px] text-gray-500 m-0 p-0">
             {conversation.type === "GROUP"
               ? `${conversation.conversationMembers?.length || 0} thành viên`

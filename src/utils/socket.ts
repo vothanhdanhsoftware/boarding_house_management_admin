@@ -10,6 +10,7 @@ export const getSocketUrl = (): string => {
   const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1";
   try {
     const url = new URL(apiUrl);
+    console.log("url", url);
     return url.origin; // e.g. "http://localhost:3000"
   } catch (error) {
     console.error("Error parsing API URL:", error);
@@ -32,7 +33,9 @@ export const getSocket = (): Socket => {
     return socket;
   }
 
-  const socketUrl = getSocketUrl();
+  // const socketUrl = getSocketUrl();
+  // const socketUrl = ""
+  const socketUrl = "http://localhost:3000";
   const token = useAuthStore.getState().access_token;
 
   socket = io(socketUrl, {
@@ -40,9 +43,8 @@ export const getSocket = (): Socket => {
       token,
     },
     autoConnect: false,
-    transports: ["websocket"],
+    path: "/api/v1/socket.io",
   });
-
   return socket;
 };
 

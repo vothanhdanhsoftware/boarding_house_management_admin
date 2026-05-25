@@ -1,23 +1,41 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Sidebar } from "./components/ChatSidebar";
 import { ChatPanel } from "./components/ChatPanel";
-import { useChatSocket } from "../../hooks/chats/useChatSocket";
-import type { ChatMessage, Conversation } from "../../types/chat";
-import { chatApi } from "../../api/chat.api";
+import {
+  useChatMessages,
+  useChatSocket,
+  useConversations,
+} from "../../hooks/chats/useChatSocket";
+import type { Conversation } from "../../types/chat";
 import { handleRequestError } from "../../utils/handleRequestError";
+import { getSocket } from "../../utils/socket";
 
 export const ChatPage: React.FC = () => {
-  // 1. Quản lý danh sách cuộc hội thoại lấy từ API
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [activeConversation, setActiveConversation] =
-    useState<Conversation | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [inputText, setInputText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isSending, setIsSending] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null!);
+
+  const { data: conversations = [] } = useConversations({
+    search: searchQuery,
+    page: 1,
+    limit: 20,
+  });
+
+  // Tải tin nhắn của cuộc trò chuyện hiện tại (Hỗ trợ Infinite Scroll)
+  const { data: messagesData, isLoading: isLoadingMessages } = useChatMessages(
+    activeConversation?.id || null,
+  );
+
+  const messages = messagesData
+    ? messagesData.pages.flatMap((page) => page.data)
+    : [];
+
+  const { sendSocketMessage } = useChatSocket({
+    conversationId: activeConversation?.id || null,
+  });
 
   // Hàm tự động cuộn xuống đáy tin nhắn
   const scrollToBottom = () => {
@@ -25,56 +43,23 @@ export const ChatPage: React.FC = () => {
   };
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    if (messages.length > 0) {
+      scrollToBottom();
+    }
+  }, [messages.length]);
 
-  // 2. FETCH danh sách cuộc hội thoại ban đầu khi vào trang
-  useEffect(() => {
-    const fetchConversations = async () => {
-      try {
-        const data = await chatApi.getConversations();
-        setConversations(data);
-      } catch (error) {
-        handleRequestError(error);
-      }
-    };
-    fetchConversations();
-  }, []);
-
-  const handleNewMessageReceived = useCallback((newMessage: ChatMessage) => {
-    setMessages((prev) => {
-      // Chặn trùng lặp tin nhắn
-      if (prev.some((msg) => msg.id === newMessage.id)) return prev;
-      // Thêm tin nhắn mới vào cuối danh sách hiển thị
-      return [...prev, newMessage];
-    });
-  }, []);
-
-  // 3. KÍCH HOẠT HOOK SOCKET
-  const { sendSocketMessage } = useChatSocket({
-    conversationId: activeConversation?.id || null,
-    onNewMessageReceived: handleNewMessageReceived,
-  });
-
-  // 4. Xử lý khi người dùng nhấn chọn 1 cuộc trò chuyện từ Sidebar
-  const handleSelectConversation = async (id: number) => {
+  // Xử lý khi người dùng nhấn chọn 1 cuộc trò chuyện từ Sidebar
+  const handleSelectConversation = (id: number) => {
     const conversation = conversations.find((c) => c.id === id);
     if (!conversation) return;
 
     setActiveConversation(conversation);
-    setIsLoadingMessages(true);
 
-    try {
-      const response = await chatApi.getMessages({ conversationId: id });
-      setMessages(response.data);
-    } catch (error) {
-      handleRequestError(error);
-    } finally {
-      setIsLoadingMessages(false);
-    }
+    const socket = getSocket();
+    socket.emit("join_conversation", { conversationId: id });
   };
 
-  // 5. Xử lý khi nhấn nút gửi tin nhắn
+  // Xử lý khi nhấn nút gửi tin nhắn
   const handleSend = async () => {
     if (isSending || !inputText.trim() || !activeConversation) return;
     const textToSend = inputText.trim();
@@ -135,10 +120,8 @@ export const ChatPage: React.FC = () => {
           messages={messages}
           input={inputText}
           isLoading={isLoadingMessages}
-          likedMessages={new Set()} // Để trống hoặc truyền state like nếu có xử lý rộng hơn
           onInputChange={setInputText}
           onSend={handleSend}
-          onToggleLike={(id) => console.log("Like:", id)}
           messagesEndRef={messagesEndRef}
           onBack={handleBack}
         />

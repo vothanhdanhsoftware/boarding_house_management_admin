@@ -108,11 +108,13 @@ export default function Navbar({
           />
         )}
 
-        <Breadcrumb style={{ marginLeft: 16 }} className="hidden sm:flex">
-          {breadcrumbs.map((item, i) => (
-            <Breadcrumb.Item key={i}>{item}</Breadcrumb.Item>
-          ))}
-        </Breadcrumb>
+        <Breadcrumb
+          style={{ marginLeft: 16 }}
+          className="hidden sm:flex"
+          items={breadcrumbs.map((item) => ({
+            title: item,
+          }))}
+        />
       </Space>
 
       <Space size="large">

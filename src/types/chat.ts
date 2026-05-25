@@ -126,3 +126,53 @@ export interface SocketMessage {
   conversationId: number;
   content: string;
 }
+
+export interface ConversationUpdateData {
+  conversationId: number;
+  lastMessage?: ChatMessage;
+  unreadCount: number;
+}
+
+export interface GetMessagesResponse {
+  data: ChatMessage[];
+  nextCursor: number | null;
+}
+
+export interface GetConversationsParams {
+  search?: string;
+  limit?: number;
+  page?: number;
+}
+
+export interface GetMessagesParams {
+  conversationId: number;
+  cursor?: number; // id tin nhắn cuối để load thêm (infinite scroll)
+}
+
+export interface SendMessageRequest {
+  conversationId: number;
+  content?: string;
+  type?: "TEXT" | "IMAGE" | "FILE" | "AUDIO";
+  mediaUrl?: string;
+  replyToId?: number;
+}
+
+export interface CreatePrivateConversationRequest {
+  userId: number; // userId của người muốn chat cùng
+}
+
+export interface MarkReadRequest {
+  conversationId: number;
+}
+
+export interface ReactMessageRequest {
+  messageId: number;
+  emoji: string;
+}
+
+export type ConversationListResponse = Conversation[];
+
+export interface MessagesResponse {
+  data: ChatMessage[];
+  nextCursor: number | null;
+}

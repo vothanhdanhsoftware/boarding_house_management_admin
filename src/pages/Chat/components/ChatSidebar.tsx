@@ -4,6 +4,7 @@ import { ConversationType, type Conversation } from "../../../types/chat";
 import { ChatAvatar } from "./ChatAvatar";
 import { formatRelativeTimeShort } from "../../../utils/dataFormat";
 import { useAuthStore } from "../../../stores/auth.store";
+import { usePresenceStore } from "../../../stores/presence.store";
 
 interface SidebarProps {
   conversations: Conversation[];
@@ -21,6 +22,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectConversation,
 }) => {
   const user = useAuthStore((s) => s.user);
+  const onlineUsers = usePresenceStore((s) => s.onlineUsers);
   const displayName = user?.username;
 
   // 1. Hàm helper xử lý lấy tên hiển thị chuẩn cho từng loại cuộc hội thoại
@@ -71,33 +73,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="px-4 py-2 font-semibold">Tin nhắn</div>
 
       <div className="flex-1 overflow-y-auto">
-        {filtered.map((conv) => (
-          <div
-            key={conv.id}
-            onClick={() => onSelectConversation(conv.id)}
-            className={`flex gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors ${
-              activeConversationId === conv.id ? "bg-gray-100" : ""
-            }`}
-          >
-            <ChatAvatar conversation={conv} size="md" />
-            <div className="flex-1 min-w-0 flex flex-col justify-center">
-              <p className="font-semibold text-[15px] text-gray-900 truncate leading-tight m-0 p-0">
-                {getConversationName(conv)}
-              </p>
-              <div className="flex items-center text-[14px] text-gray-500 mt-0.5">
-                <p className="truncate m-0 p-0 text-sm font-normal">
-                  {conv.lastMessagePreview || "Chưa có tin nhắn"}
-                </p>
-                {conv.lastMessageAt && (
-                  <span className="flex-shrink-0">
-                    <span className="mx-1.5 text-gray-300 font-bold">·</span>
-                    {formatRelativeTimeShort(new Date(conv.lastMessageAt))}
-                  </span>
+        {filtered.map((conv) => {
+          // Tìm member đối phương để check trạng thái hoạt động từng dòng
+          const otherMember = conv.conversationMembers?.find((m) => m.userId !== user?.id);
+          const isOnline = conv.type === ConversationType.INDIVIDUAL && otherMember
+            ? onlineUsers[otherMember.userId] === "ONLINE"
+            : false;
+          return (
+            <div
+              key={conv.id}
+              onClick={() => onSelectConversation(conv.id)}
+              className={`flex gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors ${activeConversationId === conv.id ? "bg-gray-100" : ""
+                }`}
+            >
+              <div className="relative flex-shrink-0">
+                <ChatAvatar conversation={conv} size="md" />
+                {isOnline && (
+                  <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full ring-2 ring-white bg-green-500" />
                 )}
+              </div>           
+                 
+              <div className="flex-1 min-w-0 flex flex-col justify-center">
+                <p className="font-semibold text-[15px] text-gray-900 truncate leading-tight m-0 p-0">
+                  {getConversationName(conv)}
+                </p>
+                <div className="flex items-center text-[14px] text-gray-500 mt-0.5">
+                  <p className="truncate m-0 p-0 text-sm font-normal">
+                    {conv.lastMessagePreview || "Chưa có tin nhắn"}
+                  </p>
+                  {conv.lastMessageAt && (
+                    <span className="flex-shrink-0">
+                      <span className="mx-1.5 text-gray-300 font-bold">·</span>
+                      {formatRelativeTimeShort(new Date(conv.lastMessageAt))}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

@@ -17,7 +17,7 @@ export const ProtectedRoute = ({
   }
 
   if (requiredPermissions && !hasPermission(requiredPermissions)) {
-    return <Navigate to="/admin" replace />;
+    return <Navigate to="/admin/dashboard" replace />;
   }
 
   return children;

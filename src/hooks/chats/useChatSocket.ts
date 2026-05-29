@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-query";
 import { chatQueryKeys, queryConfig } from "./queryKeys";
 import { chatApi } from "../../api/chat.api";
+import { usePresenceStore } from "../../stores/presence.store";
 
 interface UseChatSocketProps {
   conversationId: number | null;
@@ -66,6 +67,10 @@ export const useChatSocket = ({
 }: UseChatSocketProps) => {
   const queryClient = useQueryClient();
 
+  // 🟢 2. LẤY CÁC HÀM CẬP NHẬT TRẠNG THÁI TỪ ZUSTAND
+  const setOnline = usePresenceStore((s) => s.setOnline);
+  const setAllOnlineUsers = usePresenceStore((s) => s.setAllOnlineUsers);
+
   // Dùng useEffect độc lập chỉ để lo việc Connect/Disconnect (Tránh lặp log)
   useEffect(() => {
     const socket = getSocket();
@@ -81,7 +86,11 @@ export const useChatSocket = ({
 
     const handleNewMessage = (message: ChatMessage) => {
       const msgConvId = Number(message.conversationId);
-      console.log("📩 Realtime: Nhận tin nhắn mới từ cuộc hội thoại", msgConvId, message);
+      console.log(
+        "📩 Realtime: Nhận tin nhắn mới từ cuộc hội thoại",
+        msgConvId,
+        message,
+      );
 
       queryClient.setQueryData<InfiniteData<MessagesResponse>>(
         chatQueryKeys.messages.infinite(msgConvId),
@@ -128,16 +137,56 @@ export const useChatSocket = ({
       onConversationUpdate?.(data);
     };
 
+    // Hàm gọi lên Redis để lấy danh sách Online ban đầu
+    const fetchInitialOnlineUsers = () => {
+      socket.emit(
+        "get_online_users",
+        (response: { status: number; data: number[] }) => {
+          if (
+            response &&
+            response.status === 200 &&
+            Array.isArray(response.data)
+          ) {
+            console.log(
+              "👥 Danh sách User đang Online từ Redis:",
+              response.data,
+            );
+            setAllOnlineUsers(response.data);
+          }
+        },
+      );
+    };
+
+    // Sự kiện khi Server báo có ai đó vừa đổi trạng thái (Online <-> Offline)
+    const handleStatusChange = (data: {
+      userId: number;
+      status: "ONLINE" | "OFFLINE";
+    }) => {
+      console.log(
+        `⚡ Cập nhật trạng thái: User ${data.userId} -> ${data.status}`,
+      );
+      setOnline(Number(data.userId), data.status);
+    };
+
+    // Đăng ký lắng nghe các sự kiện kết nối & đồng bộ danh sách ban đầu
+    socket.on("connect", fetchInitialOnlineUsers);
+
+    // Trường hợp Hook chạy sau khi Socket đã kết nối thành công trước đó
+    if (socket.connected) {
+      fetchInitialOnlineUsers();
+    }
+
     // 2. Lắng nghe tin nhắn mới từ Server gửi về
     socket.on("new_message", handleNewMessage);
     socket.on("conversation_update", handleConversationUpdate);
+    socket.on("user_status_changed", handleStatusChange);
 
     // clean up: Hủy lắng nghe khi unmount hook
     return () => {
       socket.off("new_message", handleNewMessage);
       socket.off("conversation_update", handleConversationUpdate);
+      socket.off("user_status_changed", handleStatusChange);
     };
-
   }, [onConversationUpdate, queryClient]);
 
   // 3. Hàm gửi tin nhắn qua Socket (gọi hàm này khi nhấn nút Send)

@@ -2,7 +2,11 @@ import { HistoryOutlined } from "@ant-design/icons";
 import { Button, Table, Tag, Tooltip, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { Pagination } from "../../../components/Pagination/Pagination";
-import { type AuditLog, AuditLogModule, AuditLogType } from "../../../types/auditLog";
+import {
+  type AuditLog,
+  AuditLogModule,
+  AuditLogType,
+} from "../../../types/auditLog";
 import { formatDateTime } from "../../../utils/dataFormat";
 import { ModuleLabel, TypeColor, TypeLabel } from "../constants";
 
@@ -31,8 +35,7 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({
       key: "stt",
       width: 60,
       align: "center",
-      render: (_, __, index) =>
-        total - (currentPage - 1) * pageSize - index,
+      render: (_, __, index) => total - (currentPage - 1) * pageSize - index,
     },
     {
       title: "Thời gian",
@@ -74,7 +77,20 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({
       title: "Nội dung",
       dataIndex: "message",
       key: "message",
-      render: (message) => <Text italic>{message}</Text>,
+      // render: (message) => <Text italic>{message}</Text>,
+      render: (message) => (
+        <div
+          style={{
+            maxWidth: 280,
+            overflow: "hidden",
+            whiteSpace: "nowrap",
+            textOverflow: "ellipsis",
+          }}
+          title={message}
+        >
+          <Text italic>{message}</Text>
+        </div>
+      ),
     },
     {
       title: "Chi tiết",

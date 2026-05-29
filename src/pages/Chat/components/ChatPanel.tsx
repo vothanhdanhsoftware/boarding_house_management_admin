@@ -15,6 +15,8 @@ interface ChatPanelProps {
   onSend: () => void;
   messagesEndRef: React.RefObject<HTMLDivElement>;
   onBack: () => void;
+  messagesContainerRef: React.RefObject<HTMLDivElement>;
+  onMessagesScroll: (e: React.UIEvent<HTMLDivElement>) => void;
 }
 
 export const ChatPanel: React.FC<ChatPanelProps> = ({
@@ -27,12 +29,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onSend,
   messagesEndRef,
   onBack,
+  messagesContainerRef,
+  onMessagesScroll,
 }) => {
   // 2. Lấy ID động của user đang đăng nhập (Ưu tiên prop truyền vào, nếu không có thì lấy từ store)
   const authUser = useAuthStore((s) => s.user);
   const activeUserId = currentUserId || authUser?.id;
-
-  // ====================== SOCKET INTEGRATION ======================
 
   if (!conversation) {
     return (
@@ -55,7 +57,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       />
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 bg-gray-50 flex flex-col gap-1">
+      <div
+        className="flex-1 overflow-y-auto px-2 py-2 bg-gray-50 flex flex-col gap-1 pb-0"
+        ref={messagesContainerRef}
+        onScroll={onMessagesScroll}
+      >
         {messages.length === 0 ? (
           <div className="h-full flex items-center justify-center text-gray-400">
             Chưa có tin nhắn nào. Hãy bắt đầu cuộc trò chuyện.
@@ -70,25 +76,27 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               prevMsg && prevMsg.senderId === msg.senderId;
 
             const nextMsg = messages[index + 1];
-            const isSameSenderAsNext = nextMsg && nextMsg.senderId === msg.senderId;
+            const isSameSenderAsNext =
+              nextMsg && nextMsg.senderId === msg.senderId;
             const showAvatar = !isSameSenderAsNext;
 
             return (
               <div
                 key={msg.id}
-                className={isSameSenderAsPrev ? "" : isOwn ? "mt-2" : "mt-4"}
+                className={
+                  isSameSenderAsPrev ? "mt-0" : isOwn ? "mt-2" : "mt-4"
+                }
               >
                 <ChatMessageBubble
                   message={msg}
                   isOwn={isOwn}
                   conversation={conversation}
-                  showAvatar={showAvatar} // 🟢 Truyền prop showAvatar động đã tính toán ở trên
+                  showAvatar={showAvatar}
                 />
               </div>
             );
           })
         )}
-
         {isLoading && (
           <div className="flex items-center gap-2 pl-4">
             <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
@@ -96,8 +104,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-300" />
           </div>
         )}
-
-        <div ref={messagesEndRef} className="h-2 flex-shrink-0" />      </div>
+        <div ref={messagesEndRef} className="h-6" />
+      </div>
 
       <ChatInput
         input={input}

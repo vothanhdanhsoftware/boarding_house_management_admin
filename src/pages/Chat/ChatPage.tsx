@@ -11,12 +11,17 @@ import { handleRequestError } from "../../utils/handleRequestError";
 import { getSocket } from "../../utils/socket";
 
 export const ChatPage: React.FC = () => {
-  const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
+  const [activeConversation, setActiveConversation] =
+    useState<Conversation | null>(null);
   const [inputText, setInputText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [isSending, setIsSending] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null!);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const shouldAutoScrollRef = useRef(true);
+  const previousHeightRef = useRef(0);
+  const isInitialLoadRef = useRef(true);
 
   const { data: conversations = [] } = useConversations({
     search: searchQuery,
@@ -24,31 +29,69 @@ export const ChatPage: React.FC = () => {
     limit: 20,
   });
 
-  // Tải tin nhắn của cuộc trò chuyện hiện tại (Hỗ trợ Infinite Scroll)
-  const { data: messagesData, isLoading: isLoadingMessages } = useChatMessages(
-    activeConversation?.id || null,
-  );
+  const {
+    data: messagesData,
+    isLoading: isLoadingMessages,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useChatMessages(activeConversation?.id || null);
 
+  // Mảng chứa tin nhắn
   const messages = messagesData
-    ? messagesData.pages.flatMap((page) => page.data)
+    ? [...messagesData.pages].reverse().flatMap((page) => page.data)
     : [];
 
+  // Socket
   const { sendSocketMessage } = useChatSocket({
     conversationId: activeConversation?.id || null,
   });
 
-  // Hàm tự động cuộn xuống đáy tin nhắn
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  // Cuộn xuống đáy tin nhắn
+  const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
+    messagesEndRef.current?.scrollIntoView({ behavior });
   };
 
+  // Xử lý khi mở conversation lần đầu
   useEffect(() => {
-    if (messages.length > 0) {
+    if (!activeConversation?.id) return;
+
+    isInitialLoadRef.current = true;
+  }, [activeConversation?.id]);
+
+  // Xử lý cuộn tin nhắn mới
+  useEffect(() => {
+    if (!messages.length) return;
+
+    // Mở conversation lần đầu
+    if (isInitialLoadRef.current) {
+      scrollToBottom("auto");
+      isInitialLoadRef.current = false;
+      return;
+    }
+
+    // Chỉ scroll khi có tin nhắn mới realtime/send
+    if (shouldAutoScrollRef.current) {
       scrollToBottom();
     }
   }, [messages.length]);
 
-  // Xử lý khi người dùng nhấn chọn 1 cuộc trò chuyện từ Sidebar
+  // Xử lý cuộn tin nhắn cũ
+  useEffect(() => {
+    if (!isFetchingNextPage && previousHeightRef.current > 0) {
+      const container = messagesContainerRef.current;
+
+      if (!container) return;
+
+      const newHeight = container.scrollHeight;
+
+      container.scrollTop = newHeight - previousHeightRef.current;
+
+      previousHeightRef.current = 0;
+    }
+  }, [isFetchingNextPage]);
+
+  // Chọn cuộc trò chuyện
   const handleSelectConversation = (id: number) => {
     const conversation = conversations.find((c) => c.id === id);
     if (!conversation) return;
@@ -59,7 +102,7 @@ export const ChatPage: React.FC = () => {
     socket.emit("join_conversation", { conversationId: id });
   };
 
-  // Xử lý khi nhấn nút gửi tin nhắn
+  // Gửi tin nhắn
   const handleSend = async () => {
     if (isSending || !inputText.trim() || !activeConversation) return;
     const textToSend = inputText.trim();
@@ -81,6 +124,25 @@ export const ChatPage: React.FC = () => {
 
   const handleBack = () => {
     setActiveConversation(null);
+  };
+
+  // Xử lý scroll chat
+  const handleMessagesScroll = async (e: React.UIEvent<HTMLDivElement>) => {
+    const container = e.currentTarget;
+
+    // CHECK USER CÓ ĐANG Ở ĐÁY KHÔNG
+    const isNearBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight <
+      100;
+
+    shouldAutoScrollRef.current = isNearBottom;
+
+    // LOAD OLDER MESSAGES
+    if (container.scrollTop < 50 && hasNextPage && !isFetchingNextPage) {
+      previousHeightRef.current = container.scrollHeight;
+
+      await fetchNextPage();
+    }
   };
 
   return (
@@ -124,6 +186,8 @@ export const ChatPage: React.FC = () => {
           onSend={handleSend}
           messagesEndRef={messagesEndRef}
           onBack={handleBack}
+          messagesContainerRef={messagesContainerRef}
+          onMessagesScroll={handleMessagesScroll}
         />
       </div>
     </div>

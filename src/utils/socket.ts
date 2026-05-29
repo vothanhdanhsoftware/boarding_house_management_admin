@@ -1,8 +1,7 @@
 import { io, Socket } from "socket.io-client";
 import { useAuthStore } from "../stores/auth.store";
 
-let socket: Socket | null = null;
-
+let socketInstance: Socket | null = null;
 /**
  * Lấy ra URL socket từ VITE_API_URL (loại bỏ path /api/v1)
  */
@@ -22,38 +21,38 @@ export const getSocketUrl = (): string => {
  * Khởi tạo hoặc lấy ra instance socket singleton
  */
 export const getSocket = (): Socket => {
-  if (socket) {
-    // Nếu token thay đổi, ta cập nhật lại auth token cho socket
-    const token = useAuthStore.getState().access_token;
-    if (socket.auth && typeof socket.auth === "object") {
-      socket.auth.token = token;
+  const socketUrl = getSocketUrl();
+  const token = useAuthStore.getState().access_token;
+  // Nếu chưa khởi tạo socket lần nào, tiến hành tạo mới
+  if (!socketInstance) {
+    console.log("🔌 Khởi tạo cấu hình Socket mới với URL:", socketUrl);
+
+    socketInstance = io(socketUrl, {
+      path: "/api/v1/socket.io", // Trùng khít với path RedisAdapter Backend
+      auth: {
+        token: token,
+      },
+      transports: ["websocket"], // Ép chạy duy nhất websocket để trị dứt điểm lỗi 404 Polling
+      autoConnect: false,
+    });
+  } else {
+    // Nếu socket đã tồn tại nhưng user đổi token (Đăng nhập tài khoản khác), cập nhật lại auth token
+    if (socketInstance.auth && typeof socketInstance.auth === "object") {
+      socketInstance.auth.token = token;
     } else {
-      socket.auth = { token };
+      socketInstance.auth = { token };
     }
-    return socket;
   }
 
-  // const socketUrl = getSocketUrl();
-  // const socketUrl = ""
-  const socketUrl = "http://localhost:3000";
-  const token = useAuthStore.getState().access_token;
-
-  socket = io(socketUrl, {
-    auth: {
-      token,
-    },
-    autoConnect: false,
-    path: "/api/v1/socket.io",
-  });
-  return socket;
+  return socketInstance;
 };
 
 /**
  * Đóng kết nối socket
  */
 export const disconnectSocket = () => {
-  if (socket) {
-    socket.disconnect();
-    socket = null;
+  if (socketInstance) {
+    socketInstance.disconnect();
+    socketInstance = null;
   }
 };

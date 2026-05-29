@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Smile, Mic, Image as ImageIcon, Send } from "lucide-react";
+import EmojiPicker, { Theme, type EmojiClickData } from "emoji-picker-react";
 
 interface ChatInputProps {
   input: string;
@@ -14,6 +15,13 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   onSend,
   isLoading = false,
 }) => {
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+
+  const handleEmojiClick = (emojiData: EmojiClickData) => {
+    onInputChange(input + emojiData.emoji);
+  };
+
   // Thay vì gọi onSend trực tiếp, ta quản lý qua onSubmit của Form
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault(); // Chặn trình duyệt reload trang mặc định
@@ -31,20 +39,62 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     }
   };
 
+  // Đóng emoji picker khi click ra ngoài
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        pickerRef.current &&
+        !pickerRef.current.contains(event.target as Node)
+      ) {
+        setShowEmojiPicker(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
   return (
     <form
       onSubmit={handleSubmit}
       className="border-t border-gray-200 p-4 bg-white"
     >
       <div className="flex items-center gap-2">
-        <button className="p-2 hover:bg-gray-100 rounded-full transition">
-          <Smile size={24} strokeWidth={1.8} />
-        </button>
+        <div className="relative" ref={pickerRef}>
+          {/* Nút mở Emoji Picker */}
+          <button
+            type="button"
+            onClick={() => setShowEmojiPicker((prev) => !prev)}
+            className="p-2 hover:bg-gray-100 rounded-full transition"
+          >
+            <Smile size={24} strokeWidth={1.8} />
+          </button>
 
+          {showEmojiPicker && (
+            <div className="absolute bottom-14 left-0 z-50 shadow-2xl rounded-2xl overflow-hidden">
+              <EmojiPicker
+                onEmojiClick={handleEmojiClick}
+                theme={Theme.LIGHT}
+                lazyLoadEmojis
+                searchDisabled={false}
+                skinTonesDisabled={false}
+                width={320}
+                height={420}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Input nhập tin nhắn */}
         <div className="flex-1 relative">
           <input
             type="text"
             value={input}
+            minLength={1}
+            maxLength={2000}
             onChange={(e) => onInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Nhập tin nhắn..."

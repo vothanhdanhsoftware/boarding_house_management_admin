@@ -29,6 +29,7 @@ import { ContractPage } from "../pages/Contract/ContractPage";
 import { ContractCreate } from "../pages/Contract/ContractCreate";
 import { ContractDetal } from "../pages/Contract/ContractDetal";
 import { ChatPage } from "../pages/Chat/ChatPage";
+import { PublicRoute } from "../components/PublicRoute";
 
 export interface Route {
   path?: string;
@@ -202,11 +203,15 @@ export const router = createBrowserRouter([
   },
   {
     path: "/login",
-    element: <LoginPage />,
+    element: (
+      <PublicRoute>
+        <LoginPage />
+      </PublicRoute>
+    ),
   },
   {
     path: "/",
-    element: <Navigate to="/admin" replace />,
+    element: <Navigate to="/admin/dashboard" replace />,
   },
   {
     path: "*",

@@ -32,10 +32,14 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
       {!isOwn && (
         <div className="flex-shrink-0 w-8 mr-2 flex justify-center items-end mb-1">
           {showAvatar ? (
-            <ChatAvatar conversation={conversation} size="sm" />
+            <ChatAvatar
+              conversation={conversation}
+              size="sm"
+              isOnline={false}
+            />
           ) : (
             // Ô trống giữ chỗ giúp các tin nhắn liên tiếp thẳng hàng tăm tắp
-            <div className="w-8" /> 
+            <div className="w-8" />
           )}
         </div>
       )}
@@ -46,11 +50,10 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
         {/* Reply Preview */}
         {hasReply && message.replyTo && (
           <div
-            className={`mb-1.5 px-4 py-2 rounded-2xl border-l-4 text-sm max-w-full cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors ${
-              isOwn
+            className={`mb-1.5 px-4 py-2 rounded-2xl border-l-4 text-sm max-w-full cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors ${isOwn
                 ? "bg-blue-50 border-blue-500"
                 : "bg-gray-100 dark:bg-gray-700 border-gray-400"
-            }`}
+              }`}
             onClick={() => console.log("Reply to:", message.replyTo)}
           >
             <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
@@ -67,26 +70,34 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
         )}
 
         {/* Message + Hover Actions */}
-        <div className="relative flex items-end group-hover:pr-14 transition-all">
+        <div className="relative flex items-end">
           <div
-            className={`px-4 py-2.5 rounded-3xl text-[15px] leading-relaxed shadow-sm ${
-              isOwn
+            className={`px-4 py-2.5 rounded-3xl text-[15px] leading-relaxed shadow-sm break-all ${isOwn
                 ? "bg-blue-600 text-white rounded-br-md"
-                : "bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white rounded-bl-md"
-            }`}
+                : "bg-blue-600 text-white rounded-bl-md"
+              }`}
           >
             {message.content}
           </div>
 
-          {/* Hover Actions */}
-          <div className="absolute -right-1 bottom-1 opacity-0 group-hover:opacity-100 transition-all flex items-center gap-0.5 bg-white dark:bg-gray-800 shadow-md rounded-full p-1 border border-gray-100 dark:border-gray-700">
+          {/* Hover Actions — absolute, không đẩy layout */}
+          <div
+            className={`
+              absolute top-1/2 -translate-y-1/2
+              opacity-0 group-hover:opacity-100 transition-opacity
+              flex items-center gap-0.5
+              bg-white dark:bg-gray-800
+              border border-gray-100 dark:border-gray-700
+              rounded-full p-1
+              ${isOwn ? "right-[calc(100%+8px)]" : "left-[calc(100%+8px)]"}
+            `}
+          >
             <button
               onClick={() => onReact?.(message, "👍")}
               className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
             >
               <Smile size={18} className="text-gray-600 dark:text-gray-300" />
             </button>
-
             <button
               onClick={() => onReply?.(message)}
               className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"

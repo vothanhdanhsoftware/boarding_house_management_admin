@@ -1,6 +1,10 @@
 import { Card, Tag, Typography } from "antd";
 import { Pagination } from "../../../components/Pagination/Pagination";
-import { type AuditLog, AuditLogModule, AuditLogType } from "../../../types/auditLog";
+import {
+  type AuditLog,
+  AuditLogModule,
+  AuditLogType,
+} from "../../../types/auditLog";
 import { formatDateTime } from "../../../utils/dataFormat";
 import { ModuleLabel, TypeColor, TypeLabel } from "../constants";
 
@@ -60,26 +64,50 @@ export const AuditLogCardList: React.FC<AuditLogCardListProps> = ({
                 >
                   {TypeLabel[log.type as AuditLogType] || log.type}
                 </Tag>
-                <Tag
-                  color="cyan"
-                  style={{ borderRadius: "6px", margin: 0 }}
-                >
+                <Tag color="cyan" style={{ borderRadius: "6px", margin: 0 }}>
                   {ModuleLabel[log.module as AuditLogModule] || log.module}
                 </Tag>
               </div>
 
               {/* User */}
               <div className="flex items-center gap-1 mb-1">
-                <Text type="secondary" className="text-md">Người thực hiện:</Text>
+                <Text type="secondary" className="text-md">
+                  Người thực hiện:
+                </Text>
                 <Text strong className="text-md">
                   {log.user?.username || "N/A"}
                 </Text>
               </div>
 
               {/* Message */}
-              <Text italic className="text-md text-slate-600">
+              {/* <Text italic className="text-md text-slate-600">
                 {log.message}
-              </Text>
+              </Text> */}
+              {/* <Text
+                italic
+                ellipsis={{
+                  tooltip: log.message, // hover hiện full text
+                }}
+                style={{
+                  maxWidth: 280,
+                  display: "inline-block",
+                }}
+              >
+                {log.message}
+              </Text> */}
+              <div
+                style={{
+                  display: "-webkit-box",
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
+                }}
+                title={log.message}
+              >
+                <Text italic className="text-md text-slate-600">
+                  {log.message}
+                </Text>
+              </div>
             </Card>
           );
         })}

@@ -6,11 +6,13 @@ import { useAuthStore } from "../../../stores/auth.store";
 interface ChatAvatarProps {
   conversation?: Conversation | null; // Cho phép undefined/null
   size?: "sm" | "md" | "lg";
+  isOnline?: boolean;
 }
 
 export const ChatAvatar: React.FC<ChatAvatarProps> = ({
   conversation,
   size = "md",
+  isOnline = false,
 }) => {
   const currentUser = useAuthStore((s) => s.user);
 
@@ -80,7 +82,7 @@ export const ChatAvatar: React.FC<ChatAvatarProps> = ({
       )}
 
       {/* Online indicator */}
-      {conversation.type === ConversationType.INDIVIDUAL && (
+      {conversation.type === ConversationType.INDIVIDUAL && isOnline && (
         <div
           className={`absolute bottom-0 right-0 ${size === "sm" ? "w-2 h-2" : "w-3 h-3"} bg-green-500 rounded-full border-2 border-white`}
         />

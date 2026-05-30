@@ -1,5 +1,5 @@
 import { request } from "../utils/request";
-import type { Contract, CreateContractRequest, ContractQuery } from "../types/contract";
+import type { Contract, CreateContractRequest, ContractQuery, CreateCoTenantDto } from "../types/contract";
 import type { PaginatedResponse } from "../types/pagination";
 
 export const contractApi = {
@@ -12,15 +12,7 @@ export const contractApi = {
     createContract: (data: CreateContractRequest): Promise<Contract> =>
         request.post("/contract", data),
 
-    addCoTenant: (data: {
-        contractId: number;
-        fullName: string;
-        idNumber: string;
-        phone: string;
-        dateOfBirth?: string;
-        gender?: string;
-        note?: string;
-    }) => request.post("/contract/tenant", data),
+    addCoTenant: (data: CreateCoTenantDto) => request.post("/contract/tenant", data),
 
     uploadSignature: (data: { contractId: number; tenantSignatureUrl: string }) =>
         request.post("/contract/upload-signature", data),

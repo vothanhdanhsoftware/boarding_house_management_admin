@@ -26,6 +26,16 @@ export interface CoTenant {
   createdAt: string;
 }
 
+export interface CreateCoTenantDto {
+  contractId: number;
+  fullName: string;
+  idNumber?: string;
+  phone?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  note?: string;
+}
+
 export interface ContractService {
   id: number;
   contractId: number;

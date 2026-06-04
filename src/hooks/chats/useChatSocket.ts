@@ -22,7 +22,7 @@ interface UseChatSocketProps {
 }
 
 /**
- * 1. HOOK: Lấy danh sách Chat bên Sidebar
+ * HOOK: Lấy danh sách Chat bên Sidebar
  */
 export const useConversations = (params?: GetConversationsParams) => {
   return useQuery({
@@ -43,7 +43,7 @@ export const useConversations = (params?: GetConversationsParams) => {
 };
 
 /**
- * 2. HOOK: Lấy danh sách tin nhắn của từng cuộc trò chuyện (Infinite Scroll)
+ *  HOOK: Lấy danh sách tin nhắn của từng cuộc trò chuyện (Infinite Scroll)
  */
 export const useChatMessages = (conversationId: number | null) => {
   return useInfiniteQuery({
@@ -60,6 +60,10 @@ export const useChatMessages = (conversationId: number | null) => {
     gcTime: queryConfig.gcTime,
   });
 };
+
+/**
+ *  HOOK: React tin nhắn trong conversation
+ */
 
 export const useChatSocket = ({
   conversationId,

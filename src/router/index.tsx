@@ -30,6 +30,7 @@ import { ContractCreate } from "../pages/Contract/ContractCreate";
 import { ContractDetal } from "../pages/Contract/ContractDetal";
 import { ChatPage } from "../pages/Chat/ChatPage";
 import { PublicRoute } from "../components/PublicRoute";
+import { SettingPage } from "../pages/Setting/SettingPage";
 
 export interface Route {
   path?: string;
@@ -174,11 +175,7 @@ export const adminRoutes: Route[] = [
       title: "Cài đặt chung",
       icon: <SettingOutlined />,
     },
-    element: (
-      <div className="flex items-center justify-center h-[80vh] w-full">
-        Tính năng đang phát triển...
-      </div>
-    ),
+    element: <SettingPage />,
   },
   {
     path: "profile",

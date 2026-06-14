@@ -418,7 +418,7 @@ export default function DashboardPage() {
                 letterSpacing: -0.5,
               }}
             >
-              Tổng quan hệ thống
+              Tổng Quan Hệ Thống
             </h1>
             <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
               {dayjs().format("dddd, DD/MM/YYYY")} • Cập nhật lúc{" "}

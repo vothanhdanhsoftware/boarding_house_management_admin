@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   HomeOutlined,
@@ -38,6 +38,7 @@ import { RoomStatus } from "../../types/room";
 import type { Contract } from "../../types/contract";
 import { ContractStatus } from "../../types/contract";
 import type { Tenant } from "../../types/tenant";
+import { requestNotificationPermission } from "../../firebase/firebase-notification";
 
 dayjs.extend(relativeTime);
 dayjs.locale("vi");
@@ -236,6 +237,9 @@ const CONTRACT_STATUS_CFG: Record<string, { label: string; color: string }> = {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function DashboardPage() {
+  useEffect(() => {
+    requestNotificationPermission();
+  }, []);
   // Fetch rooms
   const { data: roomData, isLoading: loadingRooms } = useQuery<Room[]>({
     queryKey: ["rooms"],

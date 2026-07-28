@@ -1,15 +1,34 @@
 import { Layout, Drawer } from "antd";
 import { useEffect, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "../layouts/components/Navbar";
 import Sidebar from "../layouts/components/SideBar";
 import { usePermissionStore } from "../stores/permission.store";
 import { useAuthStore } from "../stores/auth.store";
 import { useIsMobile } from "../hooks/useIsMobile";
+import {
+  listenForegroundNotification,
+  syncFcmTokenWithServer,
+} from "../firebase/firebase-notification";
 
 const { Content } = Layout;
 
 export default function AdminLayout() {
+  const navigate = useNavigate();
+
+  // Tối ưu xử lý Firebase Notification
+  useEffect(() => {
+    syncFcmTokenWithServer();
+
+    // Lắng nghe thông báo Foreground và truyền hàm navigate vào
+    const unsubscribe = listenForegroundNotification((path) => navigate(path));
+
+    // Cleanup khi component unmount
+    return () => {
+      if (typeof unsubscribe === "function") unsubscribe();
+    };
+  }, [navigate]);
+
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const isMobile = useIsMobile();
@@ -20,8 +39,6 @@ export default function AdminLayout() {
   const [prevPath, setPrevPath] = useState(location.pathname);
   const [prevIsMobile, setPrevIsMobile] = useState(isMobile);
 
-  // Chuẩn React 18: Reset state trực tiếp trong lúc render khi chuyển trang hoặc đổi sang màn hình lớn,
-  // tránh dùng useEffect gây cascading renders (bị linter cảnh báo).
   if (location.pathname !== prevPath || isMobile !== prevIsMobile) {
     setPrevPath(location.pathname);
     setPrevIsMobile(isMobile);

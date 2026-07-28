@@ -9,6 +9,8 @@ import { useNavigate } from "react-router-dom";
 import { authApi } from "../../api/auth.api";
 import { useAuthStore } from "../../stores/auth.store";
 import { handleRequestError } from "../../utils/handleRequestError";
+import { requestNotificationPermission } from "../../firebase/firebase-notification";
+import { deviceApi } from "../../api/device.api";
 
 const { Title, Text } = Typography;
 
@@ -30,6 +32,23 @@ const LoginPage: React.FC = () => {
 
       // Lưu vào store
       setAuth(response.user, response.access_token, response.permissions);
+
+      try {
+        // Xin quyền Notification và lấy FCM Token
+        const fcmToken = await requestNotificationPermission();
+
+        if (fcmToken) {
+          await deviceApi.registerDevice({
+            token: fcmToken,
+            platform: "WEB",
+            deviceName: navigator?.userAgent || "Unknown",
+          });
+        }
+
+        console.log("✅ Device registered");
+      } catch (error) {
+        console.error("Device registration error:", error);
+      }
 
       message.success("Đăng nhập thành công");
       navigate("/admin/dashboard");

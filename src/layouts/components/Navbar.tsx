@@ -17,7 +17,7 @@ import { adminRoutes } from "../../router/index";
 import { useMemo } from "react";
 import { useAuthStore } from "../../stores/auth.store";
 import { authApi } from "../../api/auth.api";
-import NotificationPanel from "./NotificationPanel";
+import { NotificationPanel } from "../../components/Notification";
 
 const { Header } = Layout;
 

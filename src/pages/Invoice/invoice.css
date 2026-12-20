@@ -1,0 +1,53 @@
+.invoice-page .invoice-tabs > .ant-tabs-nav {
+  margin-bottom: 20px;
+}
+
+.invoice-stat {
+  min-width: 0;
+  padding: 17px 18px;
+  background: white;
+  border: 1px solid #e5eaf1;
+  border-radius: 15px;
+  box-shadow: 0 2px 8px rgb(15 34 64 / 3%);
+}
+
+.invoice-stat-value {
+  margin-top: 10px;
+  color: #0f2240;
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.025em;
+}
+
+.invoice-stat-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 17px;
+}
+
+.invoice-stat-blue .invoice-stat-icon { background: #eff6ff; color: #3562d6; }
+.invoice-stat-slate .invoice-stat-icon { background: #eff2f8; color: #385277; }
+.invoice-stat-green .invoice-stat-icon { background: #eafaf2; color: #16804c; }
+.invoice-stat-amber .invoice-stat-icon { background: #fff7e6; color: #b7791f; }
+.invoice-stat-green .invoice-stat-value { color: #137643; }
+.invoice-stat-amber .invoice-stat-value { color: #a96514; }
+
+.invoice-table .ant-table-thead > tr > th {
+  color: #546378;
+  font-size: 12px;
+  background: #f5f7fa;
+  white-space: nowrap;
+}
+
+.invoice-table .ant-table-tbody > tr > td {
+  padding-top: 17px;
+  padding-bottom: 17px;
+  vertical-align: middle;
+}

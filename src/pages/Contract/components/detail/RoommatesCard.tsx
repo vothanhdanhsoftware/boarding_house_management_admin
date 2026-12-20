@@ -3,7 +3,7 @@ import { Card, Table, Button, Typography, Tag, Empty } from "antd";
 import { TeamOutlined, PlusOutlined } from "@ant-design/icons";
 import { Avatar } from "antd";
 import dayjs from "dayjs";
-import type { CoTenant } from "../../../types/contract";
+import type { CoTenant } from "../../../../types/contract";
 
 const { Text } = Typography;
 
@@ -49,7 +49,7 @@ const roommateColumns = [
   },
 ];
 
-const RoommatesCard: React.FC<RoommatesCardProps> = ({ coTenants, onAdd }) => {
+export const RoommatesCard: React.FC<RoommatesCardProps> = ({ coTenants, onAdd }) => {
   return (
     <Card
       bordered={false}
@@ -93,4 +93,3 @@ const RoommatesCard: React.FC<RoommatesCardProps> = ({ coTenants, onAdd }) => {
   );
 };
 
-export default RoommatesCard;

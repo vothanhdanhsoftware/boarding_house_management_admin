@@ -2,8 +2,8 @@ import React from "react";
 import { Modal, Button, Typography, Spin } from "antd";
 import { SafetyCertificateOutlined, CheckCircleOutlined } from "@ant-design/icons";
 import type { UseMutationResult } from "@tanstack/react-query";
-import { getFullUrl } from "../../../utils/helper";
-import SignaturePad from "./SignaturePad";
+import { getFullUrl } from "../../../../utils/helper";
+import { SignaturePad } from "../shared";
 const { Text } = Typography;
 
 interface SignContractModalProps {
@@ -19,7 +19,7 @@ interface SignContractModalProps {
   }, unknown>;
 }
 
-const SignContractModal: React.FC<SignContractModalProps> = ({
+export const SignContractModal: React.FC<SignContractModalProps> = ({
   open,
   onCancel,
   signatureImage,
@@ -94,4 +94,3 @@ const SignContractModal: React.FC<SignContractModalProps> = ({
   );
 };
 
-export default SignContractModal;

@@ -6,6 +6,7 @@ export const queryKeys = {
 
   contracts: {
     all: ["contracts"] as const,
+    summary: ["contracts", "summary"] as const,
     list: (params: {
       page: number;
       pageSize: number;

@@ -2,9 +2,9 @@ import React from "react";
 import { Card, Tag, Button, Typography } from "antd";
 import { SafetyCertificateOutlined } from "@ant-design/icons";
 import { Avatar } from "antd";
-import { getFullUrl } from "../../../utils/helper";
-import { formatDateTime } from "../../../utils/dataFormat";
-import type { Contract } from "../../../types/contract";
+import { getFullUrl } from "../../../../utils/helper";
+import { formatDateTime } from "../../../../utils/dataFormat";
+import type { Contract } from "../../../../types/contract";
 
 const { Text } = Typography;
 
@@ -13,7 +13,7 @@ interface SignatureStatusCardProps {
   onSign: () => void;
 }
 
-const SignatureStatusCard: React.FC<SignatureStatusCardProps> = ({
+export const SignatureStatusCard: React.FC<SignatureStatusCardProps> = ({
   contract,
   onSign,
 }) => {
@@ -113,4 +113,3 @@ const SignatureStatusCard: React.FC<SignatureStatusCardProps> = ({
   );
 };
 
-export default SignatureStatusCard;

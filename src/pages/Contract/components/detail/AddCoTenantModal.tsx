@@ -4,7 +4,7 @@ import { Modal, Form, Input, Button, Row, Col, Select, DatePicker } from "antd";
 import { UserAddOutlined } from "@ant-design/icons";
 import type { UseMutationResult } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import type { CreateCoTenantDto } from "../../../types/contract";
+import type { CreateCoTenantDto } from "../../../../types/contract";
 
 interface AddCoTenantModalProps {
   open: boolean;
@@ -23,7 +23,7 @@ interface AddCoTenantFormValues {
   note?: string;
 }
 
-const AddCoTenantModal: React.FC<AddCoTenantModalProps> = ({
+export const AddCoTenantModal: React.FC<AddCoTenantModalProps> = ({
   open,
   onCancel,
   contractId,
@@ -157,4 +157,3 @@ const AddCoTenantModal: React.FC<AddCoTenantModalProps> = ({
   );
 };
 
-export default AddCoTenantModal;

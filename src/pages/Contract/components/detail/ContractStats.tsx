@@ -1,7 +1,7 @@
 import type React from "react";
 import { CalendarOutlined, DollarOutlined, HomeOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
-import type { Contract } from "../../../types/contract";
-import { formatCurrency } from "../../../utils/helper";
+import type { Contract } from "../../../../types/contract";
+import { formatCurrency } from "../../../../utils/helper";
 import { Card, Tag, Typography } from "antd";
 import dayjs from "dayjs";
 
@@ -11,7 +11,7 @@ interface ContractStatsProps {
     contract: Contract;
 }
 
-const ContractStats: React.FC<ContractStatsProps> = ({ contract }) => {
+export const ContractStats: React.FC<ContractStatsProps> = ({ contract }) => {
     const stats = [
         {
             label: "Phòng trọ",
@@ -79,4 +79,3 @@ const ContractStats: React.FC<ContractStatsProps> = ({ contract }) => {
     )
 }
 
-export default ContractStats;

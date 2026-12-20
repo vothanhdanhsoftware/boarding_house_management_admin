@@ -1,20 +1,33 @@
 import React, { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Steps, Flex, Form, Spin, message } from "antd";
-import { TenantStep } from "./components/TenantStep";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Button,
+  Card,
+  Flex,
+  Form,
+  Spin,
+  Steps,
+  Typography,
+  message,
+} from "antd";
+import { ArrowLeftOutlined } from "@ant-design/icons";
+import {
+  ContractPreviewStep,
+  RoomServiceStep,
+  TenantStep,
+} from "./components/create";
 import type { Tenant } from "../../types/tenant";
 import { tenantApi } from "../../api/tenant.api";
 import { RoomStatus, type Room } from "../../types/room";
 import { roomApi } from "../../api/room.api";
-import { RoomServiceStep } from "./components/RoomServiceStep";
 import type { Service } from "../../types/service";
 import { uploadApi } from "../../api/upload.api";
 import { contractApi } from "../../api/contract.api";
 import { base64ToFile } from "../../utils/helper";
-import ContractPreviewStep from "./components/ContractPreviewStep";
-import { useNavigate } from "react-router-dom";
 import { serviceApi } from "../../api/service.api";
 import dayjs from "dayjs";
+
+const { Title, Text } = Typography;
 
 export const ContractCreate: React.FC = () => {
   const [current, setCurrent] = useState(0);
@@ -246,7 +259,6 @@ export const ContractCreate: React.FC = () => {
               tenants={tenants}
               selectedTenant={selectedTenant}
               onSelect={handleSelectTenant}
-              form={form}
               onNext={() => goToStep(current + 1)}
               onBack={() => goToStep(current - 1)}
               isFirstStep={true}
@@ -302,36 +314,39 @@ export const ContractCreate: React.FC = () => {
   };
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-0 py-4 sm:py-6">
-      <div className="text-center mb-6 sm:mb-10">
-        <h1
-          className="text-2xl sm:text-4xl font-bold text-[#0f2240]"
-          style={{ fontFamily: "'Arial', sans-serif" }}
+    <div className="p-2 sm:p-6 lg:p-8 min-h-full">
+      <div className="max-w-5xl mx-auto">
+        <Flex
+          align="center"
+          justify="space-between"
+          wrap
+          gap={12}
+          className="mb-4"
         >
-          Tạo Hợp Đồng Thuê Nhà
-        </h1>
-        <p
-          className="text-gray-600 mt-2 text-sm sm:text-base"
-          style={{ fontFamily: "'Arial', sans-serif" }}
-        >
-          Quản lý nhà trọ — Điền thông tin theo từng bước
-        </p>
-      </div>
-
-      <Flex vertical gap={32}>
-        <Steps
-          type="navigation"
-          current={current}
-          items={items}
-          onChange={onChange}
-        />
-
-        <Form form={form} layout="vertical" preserve={true}>
-          <div className="mt-3 bg-white p-4 sm:p-8 rounded-lg shadow-sm border border-gray-200">
-            {renderStep()}
+          <div>
+            <Title level={4} style={{ margin: 0 }}>
+              Tạo hợp đồng
+            </Title>
+            <Text type="secondary">
+              Chọn khách thuê, phòng, dịch vụ và ký xác nhận hợp đồng
+            </Text>
           </div>
+          <Button
+            icon={<ArrowLeftOutlined />}
+            onClick={() => navigate("/admin/contracts/list")}
+          >
+            Danh sách hợp đồng
+          </Button>
+        </Flex>
+
+        <Card style={{ marginBottom: 16 }}>
+          <Steps current={current} items={items} onChange={onChange} />
+        </Card>
+
+        <Form form={form} layout="vertical" preserve>
+          <Card>{renderStep()}</Card>
         </Form>
-      </Flex>
+      </div>
     </div>
   );
 };

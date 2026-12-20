@@ -3,7 +3,7 @@ import { useIsMobile } from "../useIsMobile";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useDebounce } from "../useDebounce";
-import type { ContractStatus } from "../../types/contract";
+import { ContractStatus, type ContractSummary } from "../../types/contract";
 import dayjs from "dayjs";
 import { roomApi } from "../../api/room.api";
 import { tenantApi } from "../../api/tenant.api";
@@ -73,8 +73,28 @@ export const useContract = () => {
     staleTime: 1000 * 60 * 5,
   });
 
+  // CONTRACT SUMMARY
+  const { data: summary, isLoading: summaryLoading } = useQuery<ContractSummary>({
+    queryKey: queryKeys.contracts.summary,
+    queryFn: async () => {
+      const res = await contractApi.getContracts({ page: 1, limit: 1000 });
+      const countBy = (status: ContractStatus) =>
+        res.data.filter((contract) => contract.status === status).length;
+
+      return {
+        total: res.total,
+        draft: countBy(ContractStatus.DRAFT),
+        pending: countBy(ContractStatus.PENDING),
+        active: countBy(ContractStatus.ACTIVE),
+        expired: countBy(ContractStatus.EXPIRED),
+        terminated: countBy(ContractStatus.TERMINATED),
+      };
+    },
+    staleTime: 1000 * 60 * 5,
+  });
+
   // CONTRACT
-  const { data: contractData } = useQuery({
+  const { data: contractData, isLoading } = useQuery({
     queryKey: queryKeys.contracts.list({
       page: pagination.current,
       pageSize: pagination.pageSize,
@@ -120,6 +140,11 @@ export const useContract = () => {
     setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
+  const handleFiltersChange = (newFilters: Partial<ContractFilters>) => {
+    setFilters((prev) => ({ ...prev, ...newFilters }));
+    setPagination((prev) => ({ ...prev, current: 1 }));
+  };
+
   const handleResetFilters = () => {
     setSearchText("");
     setFilters({
@@ -136,8 +161,12 @@ export const useContract = () => {
     tenants,
     contracts,
     total,
+    summary,
+    summaryLoading,
+    isLoading,
     filters,
     setFilters,
+    handleFiltersChange,
     showAdvancedFilters,
     setShowAdvancedFilters,
     searchText,

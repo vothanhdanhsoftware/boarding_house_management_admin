@@ -2,13 +2,13 @@
 import React from "react";
 import { Card, Descriptions } from "antd";
 import dayjs from "dayjs";
-import type { Contract } from "../../../types/contract";
+import type { Contract } from "../../../../types/contract";
 
 interface ContractMetadataCardProps {
   contract: Contract;
 }
 
-const ContractMetadataCard: React.FC<ContractMetadataCardProps> = ({ contract }) => {
+export const ContractMetadataCard: React.FC<ContractMetadataCardProps> = ({ contract }) => {
   return (
     <Card
       bordered={false}
@@ -39,4 +39,3 @@ const ContractMetadataCard: React.FC<ContractMetadataCardProps> = ({ contract })
   );
 };
 
-export default ContractMetadataCard;

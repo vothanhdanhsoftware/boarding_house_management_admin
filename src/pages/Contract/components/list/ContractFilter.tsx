@@ -1,13 +1,28 @@
-import { Col, Row, Select, DatePicker, Tag } from "antd";
-import { AdvancedFilterButton } from "../../../components/common/AdvancedFilterButton";
-import { SearchInput } from "../../../components/common/SearchInput";
-import { ContractStatus } from "../../../types/contract";
-import type { ContractFilters } from "../../../hooks/contracts/useContract";
-import type { Room } from "../../../types/room";
-import type { Tenant } from "../../../types/tenant";
-import { ResetButton } from "../../../components/common/ResetButton";
+import React from "react";
+import {
+  Button,
+  Card,
+  Col,
+  DatePicker,
+  Input,
+  Row,
+  Select,
+  Space,
+  Typography,
+} from "antd";
+import {
+  FilterOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+} from "@ant-design/icons";
+import type dayjs from "dayjs";
+import type { ContractFilters } from "../../../../hooks/contracts/useContract";
+import type { Room } from "../../../../types/room";
+import type { Tenant } from "../../../../types/tenant";
+import { CONTRACT_STATUS_OPTIONS } from "../../constants";
 
 const { RangePicker } = DatePicker;
+const { Text } = Typography;
 
 interface ContractFilterProps {
   searchText: string;
@@ -21,7 +36,7 @@ interface ContractFilterProps {
   onResetFilters: () => void;
 }
 
-export const ContractFilter = ({
+export const ContractFilter: React.FC<ContractFilterProps> = ({
   searchText,
   onSearch,
   filters,
@@ -31,100 +46,103 @@ export const ContractFilter = ({
   showAdvancedFilters,
   onToggleAdvancedFilters,
   onResetFilters,
-}: ContractFilterProps) => {
+}) => {
   return (
-    <div className="flex flex-col gap-6 mb-8">
-      <div className="flex flex-col sm:flex-row justify-between gap-3">
-        <SearchInput value={searchText} onChange={onSearch} />
-
-        <div className="flex gap-2">
-          <AdvancedFilterButton
-            showAdvancedFilters={showAdvancedFilters}
-            onClick={onToggleAdvancedFilters}
+    <Card style={{ marginBottom: 16 }}>
+      <Row gutter={[16, 16]} align="middle">
+        <Col xs={24} sm={12} md={8} lg={10}>
+          <Input
+            placeholder="Tìm kiếm theo mã hợp đồng, khách thuê"
+            value={searchText}
+            prefix={<SearchOutlined />}
+            onChange={(e) => onSearch(e.target.value)}
+            allowClear
           />
+        </Col>
+        <Col xs={24} sm={12} md={16} lg={14}>
+          <Space wrap>
+            <Button
+              icon={<FilterOutlined />}
+              type={showAdvancedFilters ? "primary" : "default"}
+              onClick={onToggleAdvancedFilters}
+            >
+              Bộ lọc nâng cao
+            </Button>
+            <Button icon={<ReloadOutlined />} onClick={onResetFilters}>
+              Làm mới
+            </Button>
+          </Space>
+        </Col>
 
-          <ResetButton onClick={onResetFilters} />
-        </div>
-      </div>
-
-      {showAdvancedFilters && (
-        <div className="p-6 bg-gray-50 rounded-3xl">
-          <Row gutter={[24, 24]}>
+        {showAdvancedFilters && (
+          <>
             <Col xs={24} sm={12} md={8} lg={6}>
-              <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
+              <Text strong style={{ display: "block", marginBottom: 6 }}>
                 Trạng thái
-              </p>
+              </Text>
               <Select
-                className="w-full h-12 rounded-2xl border-slate-100"
-                placeholder="Trạng thái"
+                style={{ width: "100%" }}
+                placeholder="Chọn trạng thái"
                 value={filters.status}
-                onChange={(val) =>
-                  onFiltersChange({ status: val as ContractStatus })
-                }
+                onChange={(val) => onFiltersChange({ status: val })}
+                options={CONTRACT_STATUS_OPTIONS}
                 allowClear
-              >
-                {Object.values(ContractStatus).map((s) => (
-                  <Select.Option key={s} value={s}>
-                    <Tag>{s}</Tag>
-                  </Select.Option>
-                ))}
-              </Select>
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={6}>
-              <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                Khách thuê
-              </p>
-              <Select
-                showSearch
-                className="w-full h-12 rounded-2xl border-slate-100"
-                placeholder="Khách thuê"
-                value={filters.tenantId}
-                onChange={(val) => onFiltersChange({ tenantId: val as number })}
-                allowClear
-              >
-                {tenants.map((t) => (
-                  <Select.Option key={t.id} value={t.id}>
-                    {t.fullName}
-                  </Select.Option>
-                ))}
-              </Select>
-            </Col>
-
-            <Col xs={24} sm={12} md={8} lg={6}>
-              <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                Phòng
-              </p>
-              <Select
-                showSearch
-                className="w-full h-12 rounded-2xl border-slate-100"
-                placeholder="Phòng"
-                value={filters.roomId}
-                onChange={(val) => onFiltersChange({ roomId: val as number })}
-                allowClear
-              >
-                {rooms.map((r) => (
-                  <Select.Option key={r.id} value={r.id}>
-                    {r.roomCode} {r.name && `- ${r.name}`}
-                  </Select.Option>
-                ))}
-              </Select>
-            </Col>
-
-            <Col xs={24} sm={24} md={8} lg={6}>
-              <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                Ngày tạo
-              </p>
-              <RangePicker
-                className="w-full h-12 rounded-2xl border-slate-100"
-                placeholder={["Từ", "Đến"]}
-                value={filters.dateRange}
-                onChange={(val) => onFiltersChange({ dateRange: val })}
               />
             </Col>
-          </Row>
-        </div>
-      )}
-    </div>
+
+            <Col xs={24} sm={12} md={8} lg={6}>
+              <Text strong style={{ display: "block", marginBottom: 6 }}>
+                Khách thuê
+              </Text>
+              <Select
+                style={{ width: "100%" }}
+                showSearch
+                optionFilterProp="label"
+                placeholder="Chọn khách thuê"
+                value={filters.tenantId}
+                onChange={(val) => onFiltersChange({ tenantId: val })}
+                options={tenants.map((t) => ({ value: t.id, label: t.fullName }))}
+                allowClear
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={8} lg={6}>
+              <Text strong style={{ display: "block", marginBottom: 6 }}>
+                Phòng
+              </Text>
+              <Select
+                style={{ width: "100%" }}
+                showSearch
+                optionFilterProp="label"
+                placeholder="Chọn phòng"
+                value={filters.roomId}
+                onChange={(val) => onFiltersChange({ roomId: val })}
+                options={rooms.map((r) => ({
+                  value: r.id,
+                  label: `${r.roomCode}${r.name ? ` - ${r.name}` : ""}`,
+                }))}
+                allowClear
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={8} lg={6}>
+              <Text strong style={{ display: "block", marginBottom: 6 }}>
+                Ngày tạo
+              </Text>
+              <RangePicker
+                style={{ width: "100%" }}
+                placeholder={["Từ ngày", "Đến ngày"]}
+                value={filters.dateRange}
+                onChange={(val) =>
+                  onFiltersChange({
+                    dateRange: val as [dayjs.Dayjs, dayjs.Dayjs] | null,
+                  })
+                }
+              />
+            </Col>
+          </>
+        )}
+      </Row>
+    </Card>
   );
 };

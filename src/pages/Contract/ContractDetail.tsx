@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
-  Tag,
   Button,
   Typography,
   Form,
@@ -14,10 +13,6 @@ import {
   ArrowLeftOutlined,
   PrinterOutlined,
   CheckCircleOutlined,
-  ClockCircleOutlined,
-  ExclamationCircleOutlined,
-  SyncOutlined,
-  CloseCircleOutlined,
   FileTextOutlined,
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
@@ -29,14 +24,18 @@ import { uploadApi } from "../../api/upload.api";
 import { ContractStatus, type Contract, type CreateCoTenantDto } from "../../types/contract";
 import dayjs from "dayjs";
 import { handleRequestError } from "../../utils/handleRequestError";
-import ContractPaperView from "./components/ContractPaperView";
-import OverviewTab from "./components/OverviewTab";
-import AddCoTenantModal from "./components/AddCoTenantModal";
-import SignContractModal from "./components/SignContractModal";
+import {
+  AddCoTenantModal,
+  ContractPaperView,
+  OverviewTab,
+  SignContractModal,
+} from "./components/detail";
+import { ContractStatusTag } from "./components/list";
+import "./contract-detail.css";
 
 const { Title, Text } = Typography;
 
-export const ContractDetal: React.FC = () => {
+export const ContractDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -125,49 +124,6 @@ export const ContractDetal: React.FC = () => {
     );
   }
 
-  const getStatusConfig = (status: string) => {
-    const statusMap: Record<
-      string,
-      { color: string; icon: React.ReactNode; text: string }
-    > = {
-      ACTIVE: {
-        color: "success",
-        icon: <CheckCircleOutlined />,
-        text: "Đang hiệu lực",
-      },
-      PENDING: {
-        color: "warning",
-        icon: <ClockCircleOutlined />,
-        text: "Chờ kích hoạt",
-      },
-      EXPIRED: {
-        color: "error",
-        icon: <ExclamationCircleOutlined />,
-        text: "Hết hạn",
-      },
-      DRAFT: {
-        color: "default",
-        icon: <SyncOutlined />,
-        text: "Bản nháp",
-      },
-      TERMINATED: {
-        color: "default",
-        icon: <CloseCircleOutlined />,
-        text: "Đã thanh lý",
-      },
-    };
-
-    return (
-      statusMap[status] || {
-        color: "default",
-        icon: <SyncOutlined />,
-        text: status,
-      }
-    );
-  };
-
-  const statusConfig = getStatusConfig(contract.status);
-
   const handleSignatureSave = async (dataUrl: string) => {
     try {
       setIsUploadingSignature(true);
@@ -223,13 +179,7 @@ export const ContractDetal: React.FC = () => {
                   {contract.contractNumber}
                 </span>
               </Title>
-              <Tag
-                color={statusConfig.color}
-                icon={statusConfig.icon}
-                className="rounded-full px-3 py-0.5 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5"
-              >
-                {statusConfig.text}
-              </Tag>
+              <ContractStatusTag status={contract.status} />
             </div>
             <Text type="secondary" className="text-sm mt-1 block">
               Tạo bởi:{" "}
@@ -343,119 +293,8 @@ export const ContractDetal: React.FC = () => {
         signContractMutation={signContractMutation}
       />
 
-      {/* Modern styles & media print */}
-      <style>{`
-        /* Global & Print styles */
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          .printable-area, .printable-area * {
-            visibility: hidden;
-          }
-          .print-only-block, .print-only-block * {
-            visibility: visible;
-          }
-          .print-only-block {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            display: block !important;
-            padding: 0;
-            margin: 0;
-          }
-          .no-print {
-            display: none !important;
-          }
-          .print-only {
-            display: block !important;
-          }
-          @page {
-            size: A4;
-            margin: 1.5cm;
-          }
-        }
-
-        .custom-tabs .ant-tabs-nav {
-          margin-bottom: 20px;
-          border-bottom: 1px solid #f0f0f0;
-        }
-        
-        .custom-tabs .ant-tabs-tab {
-          border-radius: 12px 12px 0 0 !important;
-          background: #fcfcfd !important;
-          border-color: #f0f0f0 !important;
-          transition: all 0.3s;
-          padding: 8px 16px !important;
-        }
-
-        .custom-tabs .ant-tabs-tab-active {
-          background: #ffffff !important;
-          border-bottom-color: #ffffff !important;
-        }
-        
-        .custom-tabs .ant-tabs-tab-active .ant-tabs-tab-btn {
-          color: #4f46e5 !important;
-        }
-
-        .descriptions-premium .ant-descriptions-item-label {
-          color: #6b7280;
-          font-weight: 600;
-          font-size: 13px;
-          padding-bottom: 8px;
-        }
-
-        .descriptions-premium .ant-descriptions-item-content {
-          color: #1f2937;
-          font-size: 14px;
-          padding-bottom: 8px;
-        }
-
-        .room-desc-premium .ant-descriptions-item {
-          padding-bottom: 12px;
-        }
-        .room-desc-premium .ant-descriptions-item-label {
-          color: #888888;
-          font-weight: 500;
-          font-size: 12px;
-        }
-        .room-desc-premium .ant-descriptions-item-content {
-          color: #1a1a1a;
-          font-size: 13px;
-        }
-
-        .modern-table .ant-table-thead > tr > th {
-          background: #f9fafb;
-          color: #6b7280;
-          font-weight: 700;
-          font-size: 11px;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          padding: 12px 16px;
-          border-bottom: 1px solid #f3f4f6;
-        }
-        
-        .modern-table .ant-table-tbody > tr > td {
-          padding: 12px 16px;
-          border-bottom: 1px solid #f9fafb;
-        }
-
-        .room-carousel .slick-dots-bottom {
-          bottom: 12px;
-        }
-
-        .room-carousel .slick-dots li button {
-          background: #ffffff;
-          opacity: 0.4;
-        }
-        .room-carousel .slick-dots li.slick-active button {
-          background: #ffffff;
-          opacity: 1;
-        }
-      `}</style>
     </div>
   );
 };
 
-export default ContractDetal;
+export default ContractDetail;

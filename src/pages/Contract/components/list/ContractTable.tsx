@@ -1,40 +1,34 @@
-import { Button, Dropdown, Space, Table, Typography } from "antd";
-
+import { Space, Table, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
-
 import {
   CalendarOutlined,
-  CheckCircleOutlined,
-  EyeOutlined,
   FileTextOutlined,
   HomeOutlined,
-  MoreOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
-import { useNavigate } from "react-router-dom";
-import type { Contract } from "../../../types/contract";
-import { ContractStatus } from "../../../types/contract";
-import { formatCurrency } from "../../../utils/helper";
-import { formatDateTime } from "../../../utils/dataFormat";
-import { ContractStatusTag } from "./ContractStatusTag";
 import { useMemo } from "react";
+import type { Contract, ContractStatus } from "../../../../types/contract";
+import { formatDateTime } from "../../../../utils/dataFormat";
+import { formatCurrency } from "../../../../utils/helper";
+import { ContractActions } from "./ContractActions";
+import { ContractStatusTag } from "./ContractStatusTag";
 
 const { Text } = Typography;
 
 interface ContractTableProps {
   contracts: Contract[];
+  loading?: boolean;
   fixedColumns: boolean;
   onConfirmContract: (id: number) => void;
 }
 
 export const ContractTable = ({
   contracts,
+  loading,
   fixedColumns,
   onConfirmContract,
 }: ContractTableProps) => {
-  const navigate = useNavigate();
-
   const columns = useMemo<ColumnsType<Contract>>(
     () => [
       {
@@ -45,10 +39,10 @@ export const ContractTable = ({
         fixed: fixedColumns ? "left" : false,
         render: (text: string) => (
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-500 shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-500 shadow-sm">
               <FileTextOutlined />
             </div>
-            <Text strong copyable className="text-indigo-700 font-mono">
+            <Text strong copyable className="font-mono text-indigo-700">
               {text}
             </Text>
           </div>
@@ -117,37 +111,15 @@ export const ContractTable = ({
         title: "Thao tác",
         key: "action",
         fixed: fixedColumns ? "right" : false,
-        render: (_: string, record: Contract) => {
-          const items = [
-            {
-              key: "detail",
-              label: "Xem chi tiết",
-              icon: <EyeOutlined />,
-              onClick: () => {
-                navigate(`/admin/contracts/${record.id}`);
-              },
-            },
-          ];
-          if (record.status === ContractStatus.PENDING) {
-            items.push({
-              key: "confirm",
-              label: "Kích hoạt",
-              icon: <CheckCircleOutlined />,
-              onClick: () => {
-                onConfirmContract(record.id);
-              },
-            });
-          }
-
-          return (
-            <Dropdown menu={{ items }} trigger={["click"]}>
-              <Button type="text" icon={<MoreOutlined />} />
-            </Dropdown>
-          );
-        },
+        render: (_: string, record: Contract) => (
+          <ContractActions
+            contract={record}
+            onConfirmContract={onConfirmContract}
+          />
+        ),
       },
     ],
-    [fixedColumns, navigate, onConfirmContract],
+    [fixedColumns, onConfirmContract],
   );
 
   return (
@@ -155,6 +127,7 @@ export const ContractTable = ({
       rowKey="id"
       columns={columns}
       dataSource={contracts}
+      loading={loading}
       pagination={false}
       scroll={{ x: 1200 }}
     />

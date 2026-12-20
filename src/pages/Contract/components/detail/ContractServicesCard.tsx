@@ -2,8 +2,8 @@ import React from "react";
 import { Card, Table, Tag, Typography, Empty } from "antd";
 import { FileTextOutlined } from "@ant-design/icons";
 import { Avatar } from "antd";
-import { formatCurrency } from "../../../utils/helper";
-import type { Contract } from "../../../types/contract";
+import { formatCurrency } from "../../../../utils/helper";
+import type { Contract } from "../../../../types/contract";
 
 const { Text } = Typography;
 
@@ -45,7 +45,7 @@ const serviceColumns = [
   },
 ];
 
-const ContractServicesCard: React.FC<ContractServicesCardProps> = ({ contract }) => {
+export const ContractServicesCard: React.FC<ContractServicesCardProps> = ({ contract }) => {
   return (
     <Card
       bordered={false}
@@ -76,4 +76,3 @@ const ContractServicesCard: React.FC<ContractServicesCardProps> = ({ contract })
   );
 };
 
-export default ContractServicesCard;

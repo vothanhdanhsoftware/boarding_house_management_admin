@@ -1,62 +1,61 @@
-import { CheckCircleOutlined, EyeOutlined } from "@ant-design/icons";
-import { Button, Card, Descriptions, Empty, Space } from "antd";
+import { Card, Empty, Skeleton } from "antd";
 import dayjs from "dayjs";
-import { useNavigate } from "react-router-dom";
-import { ContractStatus, type Contract } from "../../../types/contract";
-import { formatDateTime } from "../../../utils/dataFormat";
-import { formatCurrency } from "../../../utils/helper";
+import type { Contract } from "../../../../types/contract";
+import { formatDateTime } from "../../../../utils/dataFormat";
+import { formatCurrency } from "../../../../utils/helper";
+import { ContractActions } from "./ContractActions";
 import { ContractStatusTag } from "./ContractStatusTag";
 
-interface ContractCardListProps {
+interface ContractGridProps {
   contracts: Contract[];
+  loading?: boolean;
   onConfirmContract: (id: number) => void;
 }
 
-export function ContractCardList({ contracts, onConfirmContract }: ContractCardListProps) {
-  const navigate = useNavigate();
-  if (!contracts.length) return <Empty description="Không có hợp đồng nào" />;
+export function ContractGrid({
+  contracts,
+  loading,
+  onConfirmContract,
+}: ContractGridProps) {
+  if (loading) return <Skeleton active />;
+  if (!contracts.length) return <Empty description="Không tìm thấy hợp đồng" />;
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3 pb-4">
+    <div className="grid gap-4 pb-4 grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))]">
       {contracts.map((contract) => (
         <Card
           key={contract.id}
           size="small"
-          title={<span title={contract.contractNumber}>{contract.contractNumber}</span>}
+          title={
+            <span className="font-mono" title={contract.contractNumber}>
+              {contract.contractNumber}
+            </span>
+          }
           extra={<ContractStatusTag status={contract.status} />}
         >
-          <Descriptions
-            size="small"
-            column={1}
-            items={[
-              { key: "room", label: "Phòng", children: contract.room?.roomCode ?? "—" },
-              { key: "tenant", label: "Khách thuê", children: contract.tenant?.fullName ?? "—" },
-              {
-                key: "term",
-                label: "Thời hạn",
-                children: `${dayjs(contract.startDate).format("DD/MM/YYYY")} → ${dayjs(contract.endDate).format("DD/MM/YYYY")}`,
-              },
-              { key: "deposit", label: "Tiền cọc", children: formatCurrency(contract.depositAmount) },
-              { key: "created", label: "Ngày tạo", children: formatDateTime(contract.createdAt) },
-            ]}
-          />
-          <Space wrap className="mt-3">
-            <Button
-              icon={<EyeOutlined />}
-              onClick={() => navigate(`/admin/contracts/${contract.id}`)}
-            >
-              Xem chi tiết
-            </Button>
-            {contract.status === ContractStatus.PENDING && (
-              <Button
-                type="primary"
-                icon={<CheckCircleOutlined />}
-                onClick={() => onConfirmContract(contract.id)}
-              >
-                Kích hoạt
-              </Button>
-            )}
-          </Space>
+          <div className="truncate font-semibold">
+            Phòng {contract.room?.roomCode ?? "—"}
+          </div>
+          <div className="mt-1 truncate text-slate-600">
+            {contract.tenant?.fullName ?? "—"}
+          </div>
+          <div className="mt-2 text-sm text-slate-500">
+            {dayjs(contract.startDate).format("DD/MM/YYYY")} →{" "}
+            {dayjs(contract.endDate).format("DD/MM/YYYY")}
+          </div>
+          <div className="mt-1 font-semibold text-emerald-600">
+            {formatCurrency(contract.depositAmount)}
+            <span className="text-sm font-normal text-slate-500"> tiền cọc</span>
+          </div>
+          <div className="mt-1 text-xs text-slate-400">
+            Tạo lúc: {formatDateTime(contract.createdAt)}
+          </div>
+          <div className="mt-4 flex items-center justify-end border-t border-slate-100 pt-2">
+            <ContractActions
+              contract={contract}
+              onConfirmContract={onConfirmContract}
+            />
+          </div>
         </Card>
       ))}
     </div>

@@ -1,13 +1,30 @@
-// src/components/contract/ContractPreviewStep.tsx
 import React, { useRef } from "react";
-import { Button, Divider } from "antd";
-import { CheckCircleOutlined } from "@ant-design/icons";
-import SignaturePad from "./SignaturePad";
-import type { Room } from "../../../types/room";
-import type { Tenant } from "../../../types/tenant";
-import type { Service } from "../../../types/service";
-import { formatCurrency, getFullUrl } from "../../../utils/helper";
-import { RULES, TERMINATION_RULES } from "../../../utils/ruleContract";
+import {
+  Alert,
+  Avatar,
+  Button,
+  Card,
+  Divider,
+  Flex,
+  Space,
+  Typography,
+  theme,
+} from "antd";
+import {
+  ArrowLeftOutlined,
+  CheckCircleOutlined,
+  CheckOutlined,
+  EditOutlined,
+  FileTextOutlined,
+} from "@ant-design/icons";
+import { SignaturePad } from "../shared";
+import type { Room } from "../../../../types/room";
+import type { Tenant } from "../../../../types/tenant";
+import type { Service } from "../../../../types/service";
+import { formatCurrency, getFullUrl } from "../../../../utils/helper";
+import { RULES, TERMINATION_RULES } from "../../../../utils/ruleContract";
+
+const { Title, Text } = Typography;
 
 interface Props {
   tenant: Tenant;
@@ -36,7 +53,7 @@ const DEFAULT_LANDLORD = {
   phone: import.meta.env.VITE_LANDLORD_PHONE || "",
 };
 
-const ContractPreviewStep: React.FC<Props> = ({
+export const ContractPreviewStep: React.FC<Props> = ({
   tenant,
   room,
   services,
@@ -53,6 +70,7 @@ const ContractPreviewStep: React.FC<Props> = ({
   paymentDueDay,
 }) => {
   const printRef = useRef<HTMLDivElement>(null);
+  const { token } = theme.useToken();
 
   const displayLandlord = {
     name: landlordProp?.name || DEFAULT_LANDLORD.name,
@@ -88,72 +106,59 @@ const ContractPreviewStep: React.FC<Props> = ({
   ];
 
   return (
-    <div style={{ fontFamily: "'Be Vietnam Pro', sans-serif" }}>
-      {/* Action bar */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 20,
-        }}
-      >
-        <h2 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
-          Bước 3: Xem Hợp Đồng & Ký Tên
-        </h2>
-      </div>
+    <Flex vertical gap={16}>
+      {/* Step header */}
+      <Flex align="center" gap={12}>
+        <Avatar
+          shape="square"
+          size={40}
+          icon={<FileTextOutlined />}
+          style={{
+            backgroundColor: token.colorPrimaryBg,
+            color: token.colorPrimary,
+          }}
+        />
+        <div>
+          <Title level={5} style={{ margin: 0 }}>
+            Xem lại hợp đồng & ký tên
+          </Title>
+          <Text type="secondary">
+            Kiểm tra nội dung hợp đồng trước khi ký xác nhận
+          </Text>
+        </div>
+      </Flex>
 
       {/* ===== CONTRACT PAPER ===== */}
       <div
         ref={printRef}
-        className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-8 md:p-12 text-[13px] sm:text-[14px] leading-relaxed text-[#1a1a1a] shadow-lg shadow-gray-100 overflow-x-auto"
+        className="bg-white border border-gray-200 rounded-lg p-4 sm:p-8 md:p-12 text-[13px] sm:text-[14px] leading-relaxed text-[#1a1a1a] shadow-sm overflow-x-auto"
       >
         {/* Header */}
-        <div style={{ textAlign: "center", marginBottom: 24 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, letterSpacing: 1 }}>
+        <div className="mb-6 text-center">
+          <div className="text-sm font-bold tracking-[1px]">
             CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
           </div>
-          <div style={{ fontWeight: 600, fontSize: 13 }}>
+          <div className="text-[13px] font-semibold">
             Độc lập - Tự do - Hạnh Phúc
           </div>
-          <div style={{ marginTop: 4, letterSpacing: 4, fontSize: 13 }}>
-            --- o0o ---
-          </div>
-          <div
-            style={{
-              marginTop: 20,
-              fontWeight: 800,
-              fontSize: 20,
-              letterSpacing: 1,
-              textTransform: "uppercase",
-            }}
-          >
+          <div className="mt-1 text-[13px] tracking-[4px]">--- o0o ---</div>
+          <div className="mt-5 text-xl font-extrabold uppercase tracking-[1px]">
             Hợp Đồng Thuê Trọ
           </div>
-          <div style={{ marginTop: 6, color: "#555" }}>
+          <div className="mt-1.5 text-[#555]">
             Hôm nay, ngày <strong>{displayDate}</strong>
           </div>
-          <div style={{ color: "#888", fontSize: 12 }}>
+          <div className="text-xs text-[#888]">
             Số hợp đồng:{" "}
-            {contractNo || (
-              <span style={{ fontStyle: "italic" }}>[Chờ khởi tạo]</span>
-            )}
+            {contractNo || <span className="italic">[Chờ khởi tạo]</span>}
           </div>
         </div>
 
-        <Divider style={{ borderColor: "#bbb", margin: "16px 0" }} />
+        <Divider className="!my-4 !border-[#bbb]" />
 
         {/* Bên A */}
-        <div style={{ marginBottom: 14 }}>
-          <div
-            style={{
-              fontWeight: 700,
-              textTransform: "uppercase",
-              marginBottom: 6,
-            }}
-          >
-            Bên A (Bên Cho Thuê):
-          </div>
+        <div className="mb-3.5">
+          <div className="mb-1.5 font-bold uppercase">Bên A (Bên Cho Thuê):</div>
           <div>
             - Ông/Bà: <strong>{displayLandlord?.name}</strong>
           </div>
@@ -166,16 +171,8 @@ const ContractPreviewStep: React.FC<Props> = ({
         </div>
 
         {/* Bên B */}
-        <div style={{ marginBottom: 20 }}>
-          <div
-            style={{
-              fontWeight: 700,
-              textTransform: "uppercase",
-              marginBottom: 6,
-            }}
-          >
-            Bên B (Bên Thuê):
-          </div>
+        <div className="mb-5">
+          <div className="mb-1.5 font-bold uppercase">Bên B (Bên Thuê):</div>
           <div>
             - Ông/Bà: <strong>{tenant?.fullName}</strong>
           </div>
@@ -190,12 +187,12 @@ const ContractPreviewStep: React.FC<Props> = ({
           </div>
         </div>
 
-        <div style={{ marginBottom: 20, fontStyle: "italic", color: "#444" }}>
+        <div className="mb-5 italic text-[#444]">
           Hợp đồng được lập ra được sự đồng ý của cả hai bên với các điều khoản
           sau:
         </div>
 
-        <Divider style={{ borderColor: "#eee", margin: "12px 0" }} />
+        <Divider className="!my-3 !border-[#eee]" />
 
         {/* ĐIỀU 1 */}
         <Article title="Điều 1: Thông Tin Thuê Và Mục Đích Thuê">
@@ -287,9 +284,9 @@ const ContractPreviewStep: React.FC<Props> = ({
 
         {/* ĐIỀU 6 */}
         <Article title="Điều 6: Quy Định Với Bên Thuê">
-          <ol style={{ paddingLeft: 20 }}>
+          <ol className="pl-5">
             {RULES.map((rule, i) => (
-              <li key={i} style={{ marginBottom: 6 }}>
+              <li key={i} className="mb-1.5">
                 {rule}
               </li>
             ))}
@@ -298,9 +295,9 @@ const ContractPreviewStep: React.FC<Props> = ({
 
         {/* ĐIỀU 7 */}
         <Article title="Điều 7: Chấm Dứt Hợp Đồng">
-          <ol style={{ paddingLeft: 20 }}>
+          <ol className="pl-5">
             {TERMINATION_RULES.map((rule, i) => (
-              <li key={i} style={{ marginBottom: 6 }}>
+              <li key={i} className="mb-1.5">
                 {rule}
               </li>
             ))}
@@ -309,7 +306,7 @@ const ContractPreviewStep: React.FC<Props> = ({
 
         {/* ĐIỀU 8 */}
         <Article title="Điều 8: Thỏa Thuận Khác">
-          <p style={{ color: "#888", fontStyle: "italic" }}>
+          <p className="italic text-[#888]">
             (Các thỏa thuận bổ sung nếu có sẽ được ghi nhận tại đây)
           </p>
         </Article>
@@ -323,7 +320,7 @@ const ContractPreviewStep: React.FC<Props> = ({
           </p>
         </Article>
 
-        <Divider style={{ borderColor: "#bbb", margin: "24px 0 32px" }} />
+        <Divider className="!mt-6 !mb-8 !border-[#bbb]" />
 
         {/* Signature row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 text-center pt-4">
@@ -361,55 +358,59 @@ const ContractPreviewStep: React.FC<Props> = ({
       </div>
 
       {/* ===== SIGNATURE PAD (ngoài contract paper) ===== */}
-      <div className="mt-6 bg-white border border-gray-200 rounded-2xl p-4 sm:p-8 shadow-sm">
-        <div className="font-bold text-lg text-[#0f2240] mb-1">
-          Chữ Ký Điện Tử — Bên Thuê
-        </div>
-        <div className="text-sm text-gray-500 mb-4">
+      <Card
+        size="small"
+        title={
+          <Space>
+            <EditOutlined />
+            Chữ ký điện tử — Bên thuê
+          </Space>
+        }
+      >
+        <Text type="secondary">
           Ký tên vào ô bên dưới để xác nhận hợp đồng
-        </div>
+        </Text>
 
-        <SignaturePad onSave={onSignatureSave} />
+        <div className="mt-3">
+          <SignaturePad onSave={onSignatureSave} />
+        </div>
 
         {signatureImage && (
-          <div className="mt-4 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3 p-3 sm:p-4 bg-green-50 border border-green-200 rounded-xl text-center sm:text-left">
-            <CheckCircleOutlined className="text-green-500 text-xl shrink-0" />
-            <span className="text-green-700 font-semibold text-sm">
-              Đã lưu chữ ký thành công
-            </span>
-            <img
-              src={getFullUrl(signatureImage)}
-              alt="Chữ ký"
-              className="h-14 sm:h-16 ml-0 sm:ml-4 border border-gray-200 rounded-lg bg-white object-contain p-1 shadow-sm"
-            />
-          </div>
+          <Alert
+            className="mt-4"
+            type="success"
+            showIcon
+            icon={<CheckCircleOutlined />}
+            message={
+              <Flex align="center" gap={12} wrap>
+                <span>Đã lưu chữ ký thành công</span>
+                <img
+                  src={getFullUrl(signatureImage)}
+                  alt="Chữ ký"
+                  className="h-12 border border-gray-200 rounded bg-white object-contain p-1"
+                />
+              </Flex>
+            }
+          />
         )}
-      </div>
+      </Card>
 
       {/* Action buttons */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mt-6">
-        <Button
-          size="large"
-          onClick={onBack}
-          className="rounded-xl font-medium w-full sm:w-auto"
-        >
-          ← Quay lại
+      <Flex justify="space-between" gap={12} wrap>
+        <Button size="large" icon={<ArrowLeftOutlined />} onClick={onBack}>
+          Quay lại
         </Button>
         <Button
           type="primary"
           size="large"
+          icon={<CheckOutlined />}
           disabled={!signatureImage}
           onClick={onSubmit}
-          className="rounded-xl font-bold px-8 w-full sm:w-auto shadow-lg shadow-indigo-100"
-          style={{
-            background: signatureImage ? "#0f2240" : undefined,
-            borderColor: signatureImage ? "#0f2240" : undefined,
-          }}
         >
-          Hoàn tất & Lưu hợp đồng
+          Hoàn tất & lưu hợp đồng
         </Button>
-      </div>
-    </div>
+      </Flex>
+    </Flex>
   );
 };
 
@@ -418,22 +419,11 @@ const Article: React.FC<{ title: string; children: React.ReactNode }> = ({
   title,
   children,
 }) => (
-  <div style={{ marginBottom: 18 }}>
-    <div
-      style={{
-        fontWeight: 700,
-        textTransform: "uppercase",
-        fontSize: 13,
-        marginBottom: 8,
-        color: "#0f2240",
-        borderLeft: "3px solid #c9a84c",
-        paddingLeft: 10,
-      }}
-    >
+  <div className="mb-[18px]">
+    <div className="mb-2 border-l-[3px] border-[#c9a84c] pl-2.5 text-[13px] font-bold uppercase text-[#0f2240]">
       {title}
     </div>
-    <div style={{ paddingLeft: 10 }}>{children}</div>
+    <div className="pl-2.5">{children}</div>
   </div>
 );
 
-export default ContractPreviewStep;

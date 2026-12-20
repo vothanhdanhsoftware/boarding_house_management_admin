@@ -27,7 +27,7 @@ import { InvoicePage } from "../pages/Invoice/InvoicePage";
 import { ActivityLogPage } from "../pages/ActivityLog/ActivityLogPage";
 import { ContractPage } from "../pages/Contract/ContractPage";
 import { ContractCreate } from "../pages/Contract/ContractCreate";
-import { ContractDetal } from "../pages/Contract/ContractDetal";
+import { ContractDetail } from "../pages/Contract/ContractDetail";
 import { ChatPage } from "../pages/Chat/ChatPage";
 import { PublicRoute } from "../components/PublicRoute";
 import { SettingPage } from "../pages/Setting/SettingPage";
@@ -136,7 +136,7 @@ export const adminRoutes: Route[] = [
         meta: {
           title: "Chi tiết hợp đồng",
         },
-        element: <ContractDetal />,
+        element: <ContractDetail />,
         hidden: true,
       },
     ],

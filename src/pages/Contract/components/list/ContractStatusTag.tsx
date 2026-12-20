@@ -1,22 +1,12 @@
-import {
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  CloseCircleOutlined,
-  ExclamationCircleOutlined,
-  SyncOutlined,
-} from "@ant-design/icons";
 import { Tag } from "antd";
-import { ContractStatus } from "../../../types/contract";
-
-const statuses = {
-  [ContractStatus.ACTIVE]: { color: "success", icon: <CheckCircleOutlined />, label: "Đang hiệu lực" },
-  [ContractStatus.PENDING]: { color: "warning", icon: <ClockCircleOutlined />, label: "Chờ kích hoạt" },
-  [ContractStatus.EXPIRED]: { color: "error", icon: <ExclamationCircleOutlined />, label: "Hết hạn" },
-  [ContractStatus.DRAFT]: { color: "default", icon: <SyncOutlined />, label: "Bản nháp" },
-  [ContractStatus.TERMINATED]: { color: "default", icon: <CloseCircleOutlined />, label: "Đã thanh lý" },
-};
+import type { ContractStatus } from "../../../../types/contract";
+import { CONTRACT_STATUS_CONFIG } from "../../constants";
 
 export function ContractStatusTag({ status }: { status: ContractStatus }) {
-  const { color, icon, label } = statuses[status];
-  return <Tag color={color} icon={icon}>{label}</Tag>;
+  const { color, icon, label } = CONTRACT_STATUS_CONFIG[status];
+  return (
+    <Tag color={color} icon={icon} className="m-0 rounded-full">
+      {label}
+    </Tag>
+  );
 }

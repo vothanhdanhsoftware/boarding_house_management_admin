@@ -2,45 +2,55 @@
 import React from "react";
 import { Divider } from "antd";
 import dayjs from "dayjs";
-import { formatCurrency } from "../../../utils/helper";
-import { getFullUrl } from "../../../utils/helper";
-import { RULES, TERMINATION_RULES } from "../../../utils/ruleContract";
-import type { Contract } from "../../../types/contract";
+import { formatCurrency } from "../../../../utils/helper";
+import { getFullUrl } from "../../../../utils/helper";
+import { RULES, TERMINATION_RULES } from "../../../../utils/ruleContract";
+import type { Contract } from "../../../../types/contract";
 
 interface ContractPaperViewProps {
   contract: Contract;
 }
 
-const ContractPaperView: React.FC<ContractPaperViewProps> = ({ contract }) => {
+const Article: React.FC<{ title: string; children: React.ReactNode }> = ({
+  title,
+  children,
+}) => (
+  <div className="mb-[18px]">
+    <div className="mb-2 border-l-[3px] border-[#c9a84c] pl-2.5 text-[13px] font-bold uppercase text-[#0f2240]">
+      {title}
+    </div>
+    <div className="pl-2.5">{children}</div>
+  </div>
+);
+
+export const ContractPaperView: React.FC<ContractPaperViewProps> = ({ contract }) => {
   return (
     <div className="max-w-[850px] mx-auto bg-white border border-gray-200 rounded-3xl p-6 sm:p-12 text-[14px] leading-relaxed text-[#1a1a1a] shadow-md overflow-x-auto my-4 contract-paper-container print-only-block">
       {/* Header */}
-      <div style={{ textAlign: "center", marginBottom: 28 }}>
-        <div style={{ fontWeight: 700, fontSize: 15, letterSpacing: 1 }}>
+      <div className="mb-7 text-center">
+        <div className="text-[15px] font-bold tracking-[1px]">
           CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
         </div>
-        <div style={{ fontWeight: 600, fontSize: 13 }}>
+        <div className="text-[13px] font-semibold">
           Độc lập - Tự do - Hạnh Phúc
         </div>
-        <div style={{ marginTop: 4, letterSpacing: 4, fontSize: 13 }}>
-          --- o0o ---
-        </div>
-        <div style={{ marginTop: 24, fontWeight: 800, fontSize: 22, letterSpacing: 1, textTransform: "uppercase", color: "#0f2240" }}>
+        <div className="mt-1 text-[13px] tracking-[4px]">--- o0o ---</div>
+        <div className="mt-6 text-[22px] font-extrabold uppercase tracking-[1px] text-[#0f2240]">
           Hợp Đồng Thuê Trọ
         </div>
-        <div style={{ marginTop: 8, color: "#555" }}>
+        <div className="mt-2 text-[#555]">
           Hôm nay, ngày <strong>{dayjs(contract.createdAt).format("DD/MM/YYYY")}</strong>
         </div>
-        <div style={{ color: "#888", fontSize: 12, marginTop: 4 }}>
+        <div className="mt-1 text-xs text-[#888]">
           Số hợp đồng: <strong className="font-mono text-indigo-600">{contract.contractNumber}</strong>
         </div>
       </div>
 
-      <Divider style={{ borderColor: "#bbb", margin: "16px 0" }} />
+      <Divider className="!my-4 !border-[#bbb]" />
 
       {/* Bên A */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ fontWeight: 700, textTransform: "uppercase", marginBottom: 6, color: "#0f2240" }}>
+      <div className="mb-4">
+        <div className="mb-1.5 font-bold uppercase text-[#0f2240]">
           Bên A (Bên Cho Thuê):
         </div>
         <div>- Ông/Bà: <strong>{import.meta.env.VITE_LANDLORD_NAME || "Chủ nhà trọ"}</strong></div>
@@ -49,8 +59,8 @@ const ContractPaperView: React.FC<ContractPaperViewProps> = ({ contract }) => {
       </div>
 
       {/* Bên B */}
-      <div style={{ marginBottom: 20 }}>
-        <div style={{ fontWeight: 700, textTransform: "uppercase", marginBottom: 6, color: "#0f2240" }}>
+      <div className="mb-5">
+        <div className="mb-1.5 font-bold uppercase text-[#0f2240]">
           Bên B (Bên Thuê):
         </div>
         <div>- Ông/Bà: <strong>{contract.tenant?.fullName}</strong></div>
@@ -59,113 +69,78 @@ const ContractPaperView: React.FC<ContractPaperViewProps> = ({ contract }) => {
         <div>- Thường trú: <strong>{contract.tenant?.permanentAddress || contract.tenant?.address || "Chưa có"}</strong></div>
       </div>
 
-      <div style={{ marginBottom: 20, fontStyle: "italic", color: "#444" }}>
+      <div className="mb-5 italic text-[#444]">
         Hợp đồng được lập ra được sự đồng ý của cả hai bên với các điều khoản sau:
       </div>
 
-      <Divider style={{ borderColor: "#eee", margin: "12px 0" }} />
+      <Divider className="!my-3 !border-[#eee]" />
 
       {/* Các Điều khoản */}
-      <div style={{ marginBottom: 18 }}>
-        <div style={{ fontWeight: 700, textTransform: "uppercase", fontSize: 13, marginBottom: 8, color: "#0f2240", borderLeft: "3px solid #c9a84c", paddingLeft: 10 }}>
-          Điều 1: Thông Tin Thuê Và Mục Đích Thuê
-        </div>
-        <div style={{ paddingLeft: 10 }}>
-          <p>- Bên A đồng ý cho Bên B thuê <strong>Phòng {contract.room?.roomCode}</strong> tại nhà trọ.</p>
-          <p>- Mục đích thuê: Để ở đúng theo quy định pháp luật Việt Nam.</p>
-          <p>- Tài sản bàn giao: Toàn bộ trang thiết bị cơ bản đi kèm phòng.</p>
-        </div>
-      </div>
+      <Article title="Điều 1: Thông Tin Thuê Và Mục Đích Thuê">
+        <p>- Bên A đồng ý cho Bên B thuê <strong>Phòng {contract.room?.roomCode}</strong> tại nhà trọ.</p>
+        <p>- Mục đích thuê: Để ở đúng theo quy định pháp luật Việt Nam.</p>
+        <p>- Tài sản bàn giao: Toàn bộ trang thiết bị cơ bản đi kèm phòng.</p>
+      </Article>
 
-      <div style={{ marginBottom: 18 }}>
-        <div style={{ fontWeight: 700, textTransform: "uppercase", fontSize: 13, marginBottom: 8, color: "#0f2240", borderLeft: "3px solid #c9a84c", paddingLeft: 10 }}>
-          Điều 2: Thời Hạn Hợp Đồng
-        </div>
-        <div style={{ paddingLeft: 10 }}>
-          <p>- Từ ngày <strong>{dayjs(contract.startDate).format("DD/MM/YYYY")}</strong> đến ngày <strong>{dayjs(contract.endDate).format("DD/MM/YYYY")}</strong>.</p>
-          <p>- Tự động gia hạn {contract.durationMonths} tháng nếu không có thông báo trước 30 ngày.</p>
-        </div>
-      </div>
+      <Article title="Điều 2: Thời Hạn Hợp Đồng">
+        <p>- Từ ngày <strong>{dayjs(contract.startDate).format("DD/MM/YYYY")}</strong> đến ngày <strong>{dayjs(contract.endDate).format("DD/MM/YYYY")}</strong>.</p>
+        <p>- Tự động gia hạn {contract.durationMonths} tháng nếu không có thông báo trước 30 ngày.</p>
+      </Article>
 
-      <div style={{ marginBottom: 18 }}>
-        <div style={{ fontWeight: 700, textTransform: "uppercase", fontSize: 13, marginBottom: 8, color: "#0f2240", borderLeft: "3px solid #c9a84c", paddingLeft: 10 }}>
-          Điều 3: Tiền Đặt Cọc
-        </div>
-        <div style={{ paddingLeft: 10 }}>
-          <p>- Số tiền cọc: <strong>{formatCurrency(contract.depositAmount)}</strong></p>
-          <p>- Không dùng thay tiền thuê hàng tháng.</p>
-          <p>- Hoàn cọc khi hết hạn, thanh toán đầy đủ và báo trước 30 ngày.</p>
-        </div>
-      </div>
+      <Article title="Điều 3: Tiền Đặt Cọc">
+        <p>- Số tiền cọc: <strong>{formatCurrency(contract.depositAmount)}</strong></p>
+        <p>- Không dùng thay tiền thuê hàng tháng.</p>
+        <p>- Hoàn cọc khi hết hạn, thanh toán đầy đủ và báo trước 30 ngày.</p>
+      </Article>
 
       {/* Bảng giá */}
-      <div style={{ marginBottom: 18 }}>
-        <div style={{ fontWeight: 700, textTransform: "uppercase", fontSize: 13, marginBottom: 8, color: "#0f2240", borderLeft: "3px solid #c9a84c", paddingLeft: 10 }}>
-          Điều 4: Đơn Giá Cho Thuê
-        </div>
-        <div style={{ paddingLeft: 10 }}>
-          <p className="mb-2">- Các khoản phí áp dụng:</p>
-          <div className="overflow-x-auto border border-gray-200 rounded-xl">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="bg-gray-50 border-b">
-                  <th className="p-3 text-left font-bold">Khoản mục</th>
-                  <th className="p-3 text-right font-bold">Đơn giá</th>
+      <Article title="Điều 4: Đơn Giá Cho Thuê">
+        <p className="mb-2">- Các khoản phí áp dụng:</p>
+        <div className="overflow-x-auto border border-gray-200 rounded-xl">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="bg-gray-50 border-b">
+                <th className="p-3 text-left font-bold">Khoản mục</th>
+                <th className="p-3 text-right font-bold">Đơn giá</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="p-3">Tiền thuê phòng</td>
+                <td className="p-3 text-right font-bold">{formatCurrency(contract.monthlyRent)}/tháng</td>
+              </tr>
+              {contract.contractServices?.map((cs) => (
+                <tr key={cs.id}>
+                  <td className="p-3">Tiền {cs.serviceName.toLowerCase()}</td>
+                  <td className="p-3 text-right font-bold">{formatCurrency(cs.unitPrice)}/{cs.unit}</td>
                 </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="p-3">Tiền thuê phòng</td>
-                  <td className="p-3 text-right font-bold">{formatCurrency(contract.monthlyRent)}/tháng</td>
-                </tr>
-                {contract.contractServices?.map((cs) => (
-                  <tr key={cs.id}>
-                    <td className="p-3">Tiền {cs.serviceName.toLowerCase()}</td>
-                    <td className="p-3 text-right font-bold">{formatCurrency(cs.unitPrice)}/{cs.unit}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </div>
+      </Article>
 
       {/* Các điều còn lại */}
-      <div style={{ marginBottom: 18 }}>
-        <div style={{ fontWeight: 700, textTransform: "uppercase", fontSize: 13, marginBottom: 8, color: "#0f2240", borderLeft: "3px solid #c9a84c", paddingLeft: 10 }}>
-          Điều 5: Phương Thức Thanh Toán
-        </div>
-        <div style={{ paddingLeft: 10 }}>
-          <p>- Thu vào ngày <strong>{contract.paymentDueDay}</strong> hàng tháng.</p>
-          <p>- Hình thức: Tiền mặt hoặc chuyển khoản.</p>
-        </div>
-      </div>
+      <Article title="Điều 5: Phương Thức Thanh Toán">
+        <p>- Thu vào ngày <strong>{contract.paymentDueDay}</strong> hàng tháng.</p>
+        <p>- Hình thức: Tiền mặt hoặc chuyển khoản.</p>
+      </Article>
 
       {/* Quy định và Chấm dứt */}
-      <div style={{ marginBottom: 18 }}>
-        <div style={{ fontWeight: 700, textTransform: "uppercase", fontSize: 13, marginBottom: 8, color: "#0f2240", borderLeft: "3px solid #c9a84c", paddingLeft: 10 }}>
-          Điều 6: Quy Định Với Bên Thuê
-        </div>
-        <div style={{ paddingLeft: 10 }}>
-          <ol style={{ paddingLeft: 16 }}>
-            {RULES.map((rule, i) => <li key={i} style={{ marginBottom: 4 }}>{rule}</li>)}
-          </ol>
-        </div>
-      </div>
+      <Article title="Điều 6: Quy Định Với Bên Thuê">
+        <ol className="pl-4">
+          {RULES.map((rule, i) => <li key={i} className="mb-1">{rule}</li>)}
+        </ol>
+      </Article>
 
-      <div style={{ marginBottom: 18 }}>
-        <div style={{ fontWeight: 700, textTransform: "uppercase", fontSize: 13, marginBottom: 8, color: "#0f2240", borderLeft: "3px solid #c9a84c", paddingLeft: 10 }}>
-          Điều 7: Chấm Dứt Hợp Đồng
-        </div>
-        <div style={{ paddingLeft: 10 }}>
-          <ol style={{ paddingLeft: 16 }}>
-            {TERMINATION_RULES.map((rule, i) => <li key={i} style={{ marginBottom: 4 }}>{rule}</li>)}
-          </ol>
-        </div>
-      </div>
+      <Article title="Điều 7: Chấm Dứt Hợp Đồng">
+        <ol className="pl-4">
+          {TERMINATION_RULES.map((rule, i) => <li key={i} className="mb-1">{rule}</li>)}
+        </ol>
+      </Article>
 
       {/* Chữ ký */}
-      <Divider style={{ borderColor: "#bbb", margin: "24px 0 32px" }} />
+      <Divider className="!mt-6 !mb-8 !border-[#bbb]" />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-12 text-center pt-4">
         <div>
           <div className="font-bold mb-1">Bên Cho Thuê Ký Tên</div>
@@ -188,4 +163,3 @@ const ContractPaperView: React.FC<ContractPaperViewProps> = ({ contract }) => {
   );
 };
 
-export default ContractPaperView;

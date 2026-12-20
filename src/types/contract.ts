@@ -107,3 +107,12 @@ export interface ContractQuery {
   fromDate?: string;
   toDate?: string;
 }
+
+export interface ContractSummary {
+  total: number;
+  draft: number;
+  pending: number;
+  active: number;
+  expired: number;
+  terminated: number;
+}

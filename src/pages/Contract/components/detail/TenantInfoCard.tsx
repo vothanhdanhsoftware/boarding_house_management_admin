@@ -2,7 +2,7 @@ import React from "react";
 import { Card, Descriptions, Avatar, Typography, Space } from "antd";
 import { UserOutlined, PhoneOutlined, MailOutlined, IdcardOutlined, CalendarOutlined, EnvironmentOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
-import type { Tenant } from "../../../types/tenant";
+import type { Tenant } from "../../../../types/tenant";
 
 const { Text } = Typography;
 
@@ -10,7 +10,7 @@ interface TenantInfoCardProps {
   tenant: Tenant | undefined;
 }
 
-const TenantInfoCard: React.FC<TenantInfoCardProps> = ({ tenant }) => {
+export const TenantInfoCard: React.FC<TenantInfoCardProps> = ({ tenant }) => {
   return (
     <Card
       bordered={false}
@@ -52,4 +52,3 @@ const TenantInfoCard: React.FC<TenantInfoCardProps> = ({ tenant }) => {
   );
 };
 
-export default TenantInfoCard;

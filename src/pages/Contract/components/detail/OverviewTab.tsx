@@ -2,15 +2,15 @@
 import React from "react";
 import { Row, Col } from "antd";
 
-import ContractStats from "./ContractStats";
-import TenantInfoCard from "./TenantInfoCard";
-import RoommatesCard from "./RoommatesCard";
-import ContractServicesCard from "./ContractServicesCard";
-import RoomProfileCard from "./RoomProfileCard";
-import SignatureStatusCard from "./SignatureStatusCard";
-import ContractMetadataCard from "./ContractMetadataCard";
+import { ContractStats } from "./ContractStats";
+import { TenantInfoCard } from "./TenantInfoCard";
+import { RoommatesCard } from "./RoommatesCard";
+import { ContractServicesCard } from "./ContractServicesCard";
+import { RoomProfileCard } from "./RoomProfileCard";
+import { SignatureStatusCard } from "./SignatureStatusCard";
+import { ContractMetadataCard } from "./ContractMetadataCard";
 
-import type { Contract } from "../../../types/contract";
+import type { Contract } from "../../../../types/contract";
 
 interface OverviewTabProps {
   contract: Contract;
@@ -18,7 +18,7 @@ interface OverviewTabProps {
   onSignContract: () => void;
 }
 
-const OverviewTab: React.FC<OverviewTabProps> = ({
+export const OverviewTab: React.FC<OverviewTabProps> = ({
   contract,
   onAddCoTenant,
   onSignContract,
@@ -51,4 +51,3 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
   );
 };
 
-export default OverviewTab;

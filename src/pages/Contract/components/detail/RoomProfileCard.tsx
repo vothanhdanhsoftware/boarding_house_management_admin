@@ -2,8 +2,8 @@
 import React from "react";
 import { Card, Typography, Carousel, Descriptions } from "antd";
 import { HomeOutlined } from "@ant-design/icons";
-import { getFullUrl } from "../../../utils/helper";
-import type { Room } from "../../../types/room";
+import { getFullUrl } from "../../../../utils/helper";
+import type { Room } from "../../../../types/room";
 
 const { Title, Text } = Typography;
 
@@ -11,7 +11,7 @@ interface RoomProfileCardProps {
   room: Room | undefined;
 }
 
-const RoomProfileCard: React.FC<RoomProfileCardProps> = ({ room }) => {
+export const RoomProfileCard: React.FC<RoomProfileCardProps> = ({ room }) => {
   return (
     <Card
       bordered={false}
@@ -31,7 +31,7 @@ const RoomProfileCard: React.FC<RoomProfileCardProps> = ({ room }) => {
           </Carousel>
         ) : (
           <div className="h-44 bg-gradient-to-br from-indigo-500 to-violet-500 flex flex-col items-center justify-center text-white gap-2">
-            <HomeOutlined style={{ fontSize: 40 }} />
+            <HomeOutlined className="text-[40px]" />
             <span className="font-black tracking-widest text-lg">PHÒNG {room?.roomCode}</span>
           </div>
         )
@@ -63,4 +63,3 @@ const RoomProfileCard: React.FC<RoomProfileCardProps> = ({ room }) => {
   );
 };
 
-export default RoomProfileCard;

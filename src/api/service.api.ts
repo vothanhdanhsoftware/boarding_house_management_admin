@@ -3,7 +3,8 @@ import type {
     Service,
     CreateServiceRequest,
     UpdateServiceRequest,
-    ServiceQueryRequest
+    ServiceQueryRequest,
+    ServiceSummary
 } from "../types/service";
 import type { PaginatedResponse } from "../types/pagination";
 
@@ -13,6 +14,12 @@ export const serviceApi = {
             url: "/service",
             method: "get",
             params
+        }),
+
+    getServiceSummary: (): Promise<ServiceSummary> =>
+        request({
+            url: "/service/summary",
+            method: "get",
         }),
 
     getServiceById: (id: number): Promise<Service> =>

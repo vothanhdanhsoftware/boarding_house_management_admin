@@ -3,9 +3,16 @@ import type { User } from "./user";
 export const TenantStatus = {
   ACTIVE: "ACTIVE",
   INACTIVE: "INACTIVE",
+  BLACKLISTED: "BLACKLISTED",
 } as const;
 
 export type TenantStatus = (typeof TenantStatus)[keyof typeof TenantStatus];
+
+export const TenantStatusLabel = {
+  ACTIVE: "Đang hoạt động",
+  INACTIVE: "Ngừng hoạt động",
+  BLACKLISTED: "Danh sách đen",
+} satisfies Record<TenantStatus, string>;
 
 export interface TenantImage {
   id: number;
@@ -71,5 +78,5 @@ export interface GetTenantParams {
   limit?: number;
   search?: string;
   gender?: string;
-  createdAt?: Date;
+  createdAt?: string;
 }

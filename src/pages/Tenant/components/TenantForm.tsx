@@ -23,7 +23,7 @@ import { createStyles } from "antd-style";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import type { UploadFile } from "antd";
-import { uploadApi } from "../../api/upload.api";
+import { uploadApi } from "../../../api/upload.api";
 
 const useStyles = createStyles(() => ({
   formItem: {
@@ -68,7 +68,7 @@ const useStyles = createStyles(() => ({
 }));
 
 import type { FormInstance } from "antd";
-import type { Tenant } from "../../types/tenant";
+import type { Tenant } from "../../../types/tenant";
 
 interface TenantFormProps {
   form: FormInstance;
@@ -151,7 +151,7 @@ export const TenantForm = ({ form, mode, initialValues }: TenantFormProps) => {
             rules={[{ required: true, message: "Vui lòng nhập họ và tên" }]}
           >
             <Input
-              prefix={<UserOutlined style={{ color: "#bfbfbf" }} />}
+              prefix={<UserOutlined className="text-neutral-400" />}
               placeholder="Nguyễn Văn A"
               className={styles.input}
             />
@@ -165,7 +165,7 @@ export const TenantForm = ({ form, mode, initialValues }: TenantFormProps) => {
             rules={[{ required: true, message: "Vui lòng nhập tên đăng nhập" }]}
           >
             <Input
-              prefix={<SolutionOutlined style={{ color: "#bfbfbf" }} />}
+              prefix={<SolutionOutlined className="text-neutral-400" />}
               placeholder="nguyenvana"
               className={styles.input}
               disabled={mode === "edit"}
@@ -183,7 +183,7 @@ export const TenantForm = ({ form, mode, initialValues }: TenantFormProps) => {
             ]}
           >
             <Input
-              prefix={<MailOutlined style={{ color: "#bfbfbf" }} />}
+              prefix={<MailOutlined className="text-neutral-400" />}
               placeholder="example@mail.com"
               className={styles.input}
             />
@@ -203,7 +203,7 @@ export const TenantForm = ({ form, mode, initialValues }: TenantFormProps) => {
             ]}
           >
             <Input
-              prefix={<PhoneOutlined style={{ color: "#bfbfbf" }} />}
+              prefix={<PhoneOutlined className="text-neutral-400" />}
               placeholder="0xxx xxx xxx"
               className={styles.input}
               maxLength={10}
@@ -218,7 +218,7 @@ export const TenantForm = ({ form, mode, initialValues }: TenantFormProps) => {
             rules={[{ required: true, message: "Vui lòng nhập số CMND/CCCD" }]}
           >
             <Input
-              prefix={<IdcardOutlined style={{ color: "#bfbfbf" }} />}
+              prefix={<IdcardOutlined className="text-neutral-400" />}
               placeholder="Nhập số CMND/CCCD"
               className={styles.input}
             />
@@ -231,8 +231,7 @@ export const TenantForm = ({ form, mode, initialValues }: TenantFormProps) => {
             className={styles.formItem}
           >
             <DatePicker
-              style={{ width: "100%" }}
-              className={styles.input}
+              className={`w-full ${styles.input}`}
               placeholder="Chọn ngày sinh"
               format="DD/MM/YYYY"
             />
@@ -263,7 +262,7 @@ export const TenantForm = ({ form, mode, initialValues }: TenantFormProps) => {
             className={styles.formItem}
           >
             <Input
-              prefix={<HomeOutlined style={{ color: "#bfbfbf" }} />}
+              prefix={<HomeOutlined className="text-neutral-400" />}
               placeholder="Nhập địa chỉ"
               className={styles.input}
             />
@@ -307,7 +306,7 @@ export const TenantForm = ({ form, mode, initialValues }: TenantFormProps) => {
               {avatarList.length < 1 && (
                 <div>
                   <PlusOutlined />
-                  <div style={{ marginTop: 8 }}>Tải lên</div>
+                  <div className="mt-2">Tải lên</div>
                 </div>
               )}
             </Upload>
@@ -340,7 +339,7 @@ export const TenantForm = ({ form, mode, initialValues }: TenantFormProps) => {
               {idCardList.length < 2 && (
                 <div>
                   <PictureOutlined />
-                  <div style={{ marginTop: 8 }}>Tải lên</div>
+                  <div className="mt-2">Tải lên</div>
                 </div>
               )}
             </Upload>

@@ -59,6 +59,14 @@ export interface ServiceQueryRequest {
     search?: string;
     type?: ServiceType;
     unit?: ServiceUnit;
+    isActive?: boolean;
     page?: number;
     limit?: number;
+}
+
+export interface ServiceSummary {
+    total: number;
+    active: number;
+    inactive: number;
+    activeRate: number;
 }

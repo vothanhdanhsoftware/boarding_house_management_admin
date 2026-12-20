@@ -1,18 +1,14 @@
-import { Button, Dropdown, Space, Table, Tag, Typography } from "antd";
+import { Button, Dropdown, Space, Table, Typography } from "antd";
 
 import type { ColumnsType } from "antd/es/table";
 
 import {
   CalendarOutlined,
   CheckCircleOutlined,
-  ClockCircleOutlined,
-  CloseCircleOutlined,
   EyeOutlined,
-  ExclamationCircleOutlined,
   FileTextOutlined,
   HomeOutlined,
   MoreOutlined,
-  SyncOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -21,76 +17,23 @@ import type { Contract } from "../../../types/contract";
 import { ContractStatus } from "../../../types/contract";
 import { formatCurrency } from "../../../utils/helper";
 import { formatDateTime } from "../../../utils/dataFormat";
+import { ContractStatusTag } from "./ContractStatusTag";
 import { useMemo } from "react";
 
 const { Text } = Typography;
 
 interface ContractTableProps {
   contracts: Contract[];
+  fixedColumns: boolean;
   onConfirmContract: (id: number) => void;
-}
-
-interface StatusConfig {
-  color: string;
-  icon: React.ReactNode;
-  text: string;
 }
 
 export const ContractTable = ({
   contracts,
+  fixedColumns,
   onConfirmContract,
 }: ContractTableProps) => {
   const navigate = useNavigate();
-
-  const getStatusConfig = (status: ContractStatus): StatusConfig => {
-    const statusMap: Record<ContractStatus, StatusConfig> = {
-      [ContractStatus.ACTIVE]: {
-        color: "success",
-        icon: <CheckCircleOutlined />,
-        text: "Đang hiệu lực",
-      },
-
-      [ContractStatus.PENDING]: {
-        color: "warning",
-        icon: <ClockCircleOutlined />,
-        text: "Chờ kích hoạt",
-      },
-
-      [ContractStatus.EXPIRED]: {
-        color: "error",
-        icon: <ExclamationCircleOutlined />,
-        text: "Hết hạn",
-      },
-
-      [ContractStatus.DRAFT]: {
-        color: "default",
-        icon: <SyncOutlined />,
-        text: "Bản nháp",
-      },
-
-      [ContractStatus.TERMINATED]: {
-        color: "default",
-        icon: <CloseCircleOutlined />,
-        text: "Đã thanh lý",
-      },
-    };
-
-    return statusMap[status];
-  };
-
-  const getStatusTag = (status: ContractStatus) => {
-    const config = getStatusConfig(status);
-
-    return (
-      <Tag
-        color={config.color}
-        icon={config.icon}
-        className="rounded-full px-3 font-medium"
-      >
-        {config.text}
-      </Tag>
-    );
-  };
 
   const columns = useMemo<ColumnsType<Contract>>(
     () => [
@@ -99,7 +42,7 @@ export const ContractTable = ({
         dataIndex: "contractNumber",
         key: "contractNumber",
         width: 210,
-        fixed: "left",
+        fixed: fixedColumns ? "left" : false,
         render: (text: string) => (
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-500 shadow-sm">
@@ -162,7 +105,7 @@ export const ContractTable = ({
         title: "Trạng thái",
         dataIndex: "status",
         key: "status",
-        render: (status: ContractStatus) => getStatusTag(status),
+        render: (status: ContractStatus) => <ContractStatusTag status={status} />,
       },
       {
         title: "Ngày tạo",
@@ -173,7 +116,7 @@ export const ContractTable = ({
       {
         title: "Thao tác",
         key: "action",
-        fixed: "right",
+        fixed: fixedColumns ? "right" : false,
         render: (_: string, record: Contract) => {
           const items = [
             {
@@ -204,14 +147,13 @@ export const ContractTable = ({
         },
       },
     ],
-    [onConfirmContract],
+    [fixedColumns, navigate, onConfirmContract],
   );
 
   return (
     <Table
       rowKey="id"
       columns={columns}
-      className="modern-table"
       dataSource={contracts}
       pagination={false}
       scroll={{ x: 1200 }}

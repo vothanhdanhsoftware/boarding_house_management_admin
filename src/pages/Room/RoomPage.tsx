@@ -1,89 +1,34 @@
 import React, { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  EditOutlined,
-  DeleteOutlined,
-  EyeOutlined,
-  PlusOutlined,
-  DownloadOutlined,
-  CheckCircleOutlined,
-  HomeOutlined,
-  SettingOutlined,
-  CloseCircleOutlined,
-} from "@ant-design/icons";
-import type { ColumnsType } from "antd/es/table";
-import {
-  Button,
-  Card,
-  Col,
-  DatePicker,
-  Input,
-  message,
-  Popconfirm,
-  Row,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography,
-} from "antd";
+import { AppstoreOutlined, DownloadOutlined, PlusOutlined, TableOutlined } from "@ant-design/icons";
+import { Button, Card, message, Segmented, Space, Typography } from "antd";
 import dayjs from "dayjs";
 import * as XLSX from "xlsx";
 import { roomApi } from "../../api/room.api";
-import type { Room, RoomFormValues } from "../../types/room";
+import type {
+  Room,
+  RoomFormValues,
+  RoomSummary as RoomSummaryData,
+} from "../../types/room";
 import { RoomStatus } from "../../types/room";
 import { useDebounce } from "../../hooks/useDebounce";
-import RoomModal from "./RoomModal";
-import RoomDetailModal from "./RoomDetailModal";
+import { handleRequestError } from "../../utils/handleRequestError";
+import { ROOM_STATUS_CONFIG } from "./constants";
+import {
+  RoomDetailModal,
+  RoomFilter,
+  type RoomFilters,
+  RoomGrid,
+  RoomModal,
+  RoomSummary,
+  RoomTable,
+} from "./components";
 import { Pagination } from "../../components/Pagination/Pagination";
-import { SearchInput } from "../../components/common/SearchInput";
-import { AdvancedFilterButton } from "../../components/common/AdvancedFilterButton";
-import { ResetButton } from "../../components/common/ResetButton";
 
 const { Title } = Typography;
-const { RangePicker } = DatePicker;
-
-const STATUS_CONFIG: Record<
-  RoomStatus,
-  {
-    label: string;
-    color: string;
-    bg: string;
-    text: string;
-    icon: React.ReactNode;
-  }
-> = {
-  [RoomStatus.AVAILABLE]: {
-    label: "Còn trống",
-    color: "#10b981",
-    bg: "bg-emerald-50",
-    text: "text-emerald-600",
-    icon: <CheckCircleOutlined />,
-  },
-  [RoomStatus.OCCUPIED]: {
-    label: "Đang thuê",
-    color: "#f43f5e",
-    bg: "bg-rose-50",
-    text: "text-rose-600",
-    icon: <HomeOutlined />,
-  },
-  [RoomStatus.MAINTENANCE]: {
-    label: "Bảo trì",
-    color: "#f59e0b",
-    bg: "bg-amber-50",
-    text: "text-amber-600",
-    icon: <SettingOutlined />,
-  },
-  [RoomStatus.INACTIVE]: {
-    label: "Ngừng KD",
-    color: "#64748b",
-    bg: "bg-slate-100",
-    text: "text-slate-600",
-    icon: <CloseCircleOutlined />,
-  },
-};
 
 export const RoomPage: React.FC = () => {
+  const [view, setView] = useState<"table" | "grid">("table");
   const queryClient = useQueryClient();
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [open, setOpen] = useState(false);
@@ -92,18 +37,13 @@ export const RoomPage: React.FC = () => {
   const [modalLoading, setModalLoading] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailRoom, setDetailRoom] = useState<Room | null>(null);
-  const [pendingStatus, setPendingStatus] = useState<{
-    id: number;
-    status: RoomStatus;
-  } | null>(null);
 
-  // States for filters
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState<RoomFilters>({
     search: "",
-    floor: undefined as number | undefined,
-    status: undefined as RoomStatus | undefined,
+    floor: undefined,
+    status: undefined,
     tenant: "",
-    dateRange: null as [dayjs.Dayjs, dayjs.Dayjs] | null,
+    dateRange: null,
   });
 
   const [pagination, setPagination] = useState({
@@ -117,24 +57,37 @@ export const RoomPage: React.FC = () => {
   const { data: roomData, isLoading } = useQuery<Room[]>({
     queryKey: ["rooms"],
     queryFn: async () => {
-      const res = await roomApi.getRooms();
+      const res = await roomApi.getRooms({ page: 1, limit: 1000 });
       return res.data;
     },
     staleTime: 1000 * 60 * 5,
   });
 
-  const data = roomData || [];
-  const totalRooms = data.length;
+  // Lấy dữ liệu tổng quan về phòng
+  const { data: summaryData, isLoading: summaryLoading } =
+    useQuery<RoomSummaryData>({
+      queryKey: ["room-summary"],
+      queryFn: () => roomApi.getRoomSummary(),
+      staleTime: 1000 * 60 * 5,
+    });
 
-  const handleRefresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["rooms"] });
+  const data = useMemo(() => roomData || [], [roomData]);
+
+  // Làm mới dữ liệu
+  const handleRefresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["rooms"] }),
+      queryClient.invalidateQueries({ queryKey: ["room-summary"] }),
+    ]);
   };
 
+  // Lấy danh sách các tầng
   const floors = useMemo(
     () => [...new Set(data.map((r) => r.floor))] as number[],
     [data],
   );
 
+  // Lọc dữ liệu dựa trên các bộ lọc
   const filteredData = useMemo(() => {
     return data.filter((room) => {
       const matchSearch =
@@ -144,12 +97,10 @@ export const RoomPage: React.FC = () => {
         filters.floor === undefined || room.floor === filters.floor;
       const matchStatus = !filters.status || room.status === filters.status;
 
-      // Tenant filter (searching in description placeholder if tenant info not yet in type)
       const matchTenant =
         !debouncedTenant ||
         room.description?.toLowerCase().includes(debouncedTenant.toLowerCase());
 
-      // Date range filter (created date)
       const matchDate =
         !filters.dateRange ||
         (room.createdAt &&
@@ -165,8 +116,14 @@ export const RoomPage: React.FC = () => {
   const paginatedData = useMemo(() => {
     const startIndex = (pagination.current - 1) * pagination.pageSize;
     return filteredData.slice(startIndex, startIndex + pagination.pageSize);
-  }, [filteredData, pagination.current, pagination.pageSize]);
+  }, [filteredData, pagination]);
 
+  const handleFiltersChange = (newFilters: Partial<RoomFilters>) => {
+    setFilters((prev) => ({ ...prev, ...newFilters }));
+    setPagination((prev) => ({ ...prev, current: 1 }));
+  };
+
+  // Reset các bộ lọc về mặc định
   const handleResetFilters = () => {
     setFilters({
       search: "",
@@ -178,32 +135,38 @@ export const RoomPage: React.FC = () => {
     setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
+  // Xử lý xóa phòng
   const handleDeleteRoom = async (id: number) => {
     try {
       await roomApi.deleteRoom(id);
       message.success("Xóa phòng thành công");
-      handleRefresh();
+      await handleRefresh();
     } catch (error) {
       console.error(error);
+      handleRequestError(error);
     }
   };
 
+  // Xử lý thay đổi trạng thái phòng
   const handleUpdateStatus = async (id: number, status: RoomStatus) => {
     try {
       await roomApi.updateRoomStatus(id, status);
       message.success("Cập nhật trạng thái phòng thành công");
-      handleRefresh();
+      await handleRefresh();
     } catch (error) {
       console.error(error);
+      handleRequestError(error);
     }
   };
 
+  // Xử lý mở modal tạo phòng
   const handleCreateRoom = () => {
     setMode("create");
     setSelectedRoom(null);
     setOpen(true);
   };
 
+  // Xử lý mở modal chỉnh sửa phòng
   const handleEditRoom = async (room: Room) => {
     try {
       const res = await roomApi.getRoomById(room.id);
@@ -216,10 +179,10 @@ export const RoomPage: React.FC = () => {
     }
   };
 
+  // Xử lý mở modal xem chi tiết phòng
   const handleViewRoom = async (room: Room) => {
     try {
       const res = await roomApi.getRoomById(room.id);
-      console.log("RoomPage fetched room images:", res.images);
       setDetailRoom(res);
       setDetailOpen(true);
     } catch (error) {
@@ -228,24 +191,26 @@ export const RoomPage: React.FC = () => {
     }
   };
 
+  // Làm mới dữ liệu phòng sau khi chỉnh sửa
   const refreshEditRoom = async () => {
     if (selectedRoom) {
       try {
         const res = await roomApi.getRoomById(selectedRoom.id);
         setSelectedRoom(res);
-        handleRefresh();
+        await handleRefresh();
       } catch (error) {
         console.error(error);
       }
     }
   };
 
+  // Làm mới dữ liệu phòng sau khi xem chi tiết
   const refreshDetailRoom = async () => {
     if (detailRoom) {
       try {
         const res = await roomApi.getRoomById(detailRoom.id);
         setDetailRoom(res);
-        handleRefresh();
+        await handleRefresh();
       } catch (error) {
         console.error(error);
       }
@@ -257,52 +222,46 @@ export const RoomPage: React.FC = () => {
     setSelectedRoom(null);
   };
 
-  const handleSubmit = (data: RoomFormValues) => {
+  // Xử lý submit form tạo/chỉnh sửa phòng
+  const handleSubmit = async (values: RoomFormValues) => {
     const payload = {
-      ...data,
-      floor: Number(data.floor),
-      area: Number(data.area),
-      capacity: Number(data.capacity),
-      price: Number(data.price),
-      deposit: Number(data.deposit),
+      ...values,
+      floor: Number(values.floor),
+      area: Number(values.area),
+      capacity: Number(values.capacity),
+      price: Number(values.price),
+      deposit: Number(values.deposit),
     };
     setModalLoading(true);
-    if (mode === "create") {
-      roomApi
-        .createRoom(payload)
-        .then(() => {
-          message.success("Tạo phòng thành công");
-          handleClose();
-        })
-        .catch((error) => {
-          console.error(error);
-        })
-        .finally(() => {
-          setModalLoading(false);
-        });
-    } else if (mode === "edit" && selectedRoom) {
-      roomApi
-        .updateRoom(selectedRoom.id, payload)
-        .then(() => {
-          message.success("Cập nhật phòng thành công");
-          handleClose();
-        })
-        .catch((error) => {
-          console.error(error);
-        })
-        .finally(() => {
-          setModalLoading(false);
-        });
+    try {
+      if (mode === "create") {
+        await roomApi.createRoom(payload);
+        message.success("Tạo phòng thành công");
+        setPagination((prev) => ({ ...prev, current: 1 }));
+        await handleRefresh();
+        handleClose();
+      } else if (mode === "edit" && selectedRoom) {
+        await roomApi.updateRoom(selectedRoom.id, payload);
+        message.success("Cập nhật phòng thành công");
+        await handleRefresh();
+        handleClose();
+      }
+    } catch (error) {
+      console.error(error);
+      handleRequestError(error);
+    } finally {
+      setModalLoading(false);
     }
   };
 
+  // Xử lý xuất dữ liệu ra file Excel
   const exportToExcel = () => {
     const exportData = filteredData.map((room, index) => ({
       STT: index + 1,
       "Số Phòng": room.roomCode,
       Tầng: room.floor,
       Tên: room.name,
-      "Trạng Thái": STATUS_CONFIG[room.status].label,
+      "Trạng Thái": ROOM_STATUS_CONFIG[room.status].label,
       "Giá Thuê": room.price,
       "Diện Tích": room.area,
       "Sức chứa": room.capacity,
@@ -323,311 +282,51 @@ export const RoomPage: React.FC = () => {
     message.success("Xuất file Excel thành công!");
   };
 
-  const columns: ColumnsType<Room> = [
-    {
-      title: "STT",
-      dataIndex: "stt",
-      key: "stt",
-      fixed: "left",
-      width: 60,
-      render: (_, __, index) =>
-        totalRooms - (pagination.current - 1) * pagination.pageSize - index,
-    },
-    {
-      title: "Mã phòng",
-      dataIndex: "roomCode",
-      key: "roomCode",
-      fixed: "left",
-      render: (text: string) => (
-        <Space>
-          <span className="font-bold text-indigo-600">{text}</span>
-        </Space>
-      ),
-    },
-    {
-      title: "Tên phòng",
-      dataIndex: "name",
-      key: "name",
-      render: (text: string) => (
-        <Space>
-          <span className="font-bold text-indigo-600">{text}</span>
-        </Space>
-      ),
-    },
-    {
-      title: "Tầng",
-      dataIndex: "floor",
-      key: "floor",
-      align: "center",
-      render: (floor) => <Tag color="cyan">Tầng {floor}</Tag>,
-    },
-    {
-      title: "Trạng thái (Chọn để thay đổi)",
-      dataIndex: "status",
-      key: "status",
-      render: (status: RoomStatus, record: Room) => (
-        <>
-          <Select
-            value={status}
-            style={{ minWidth: 140 }}
-            variant="borderless"
-            onChange={(value: RoomStatus) =>
-              setPendingStatus({ id: record.id, status: value })
-            }
-          >
-            {Object.values(RoomStatus).map((s) => {
-              const cfg = STATUS_CONFIG[s];
-              return (
-                <Select.Option key={s} value={s}>
-                  <Tag color={cfg.color}>{cfg.label}</Tag>
-                </Select.Option>
-              );
-            })}
-          </Select>
-
-          <Popconfirm
-            title="Xác nhận thay đổi trạng thái"
-            description={
-              pendingStatus?.id === record.id
-                ? `Chuyển sang "${STATUS_CONFIG[pendingStatus.status].label}"?`
-                : ""
-            }
-            open={pendingStatus?.id === record.id}
-            onConfirm={() => {
-              if (pendingStatus)
-                handleUpdateStatus(pendingStatus.id, pendingStatus.status);
-              setPendingStatus(null);
-            }}
-            onCancel={() => setPendingStatus(null)}
-            okText="Xác nhận"
-            cancelText="Hủy"
-          />
-        </>
-      ),
-    },
-    {
-      title: "Giá thuê",
-      dataIndex: "price",
-      key: "price",
-      render: (price) => (
-        <span className="font-semibold text-emerald-600">
-          {new Intl.NumberFormat("vi-VN", {
-            style: "currency",
-            currency: "VND",
-          }).format(price)}
-        </span>
-      ),
-    },
-    {
-      title: "Tiền cọc",
-      dataIndex: "deposit",
-      key: "deposit",
-      render: (deposit) => (
-        <span className="font-semibold text-orange-500">
-          {new Intl.NumberFormat("vi-VN", {
-            style: "currency",
-            currency: "VND",
-          }).format(deposit)}
-        </span>
-      ),
-    },
-    {
-      title: "Diện tích",
-      dataIndex: "area",
-      key: "area",
-      render: (area) => `${area} m²`,
-    },
-    {
-      title: "Sức chứa",
-      dataIndex: "capacity",
-      key: "capacity",
-      render: (capacity) => `${capacity} người`,
-    },
-    {
-      title: "Mô tả",
-      dataIndex: "description",
-      key: "description",
-      render: (text) => text || "Chưa có mô tả",
-    },
-    {
-      title: "Ngày tạo",
-      dataIndex: "createdAt",
-      key: "createdAt",
-      render: (date: string) =>
-        date ? dayjs(date).format("DD/MM/YYYY HH:mm:ss") : "N/A",
-    },
-    {
-      title: "Người tạo",
-      dataIndex: "creator",
-      key: "creator",
-      render: (creator) => creator?.username || "N/A",
-    },
-    {
-      title: "Người cập nhật",
-      dataIndex: "updater",
-      key: "updater",
-      render: (updater) => updater?.username || "N/A",
-    },
-    {
-      title: "Ngày cập nhật",
-      dataIndex: "updatedAt",
-      key: "updatedAt",
-      render: (date: string) =>
-        date ? dayjs(date).format("DD/MM/YYYY HH:mm:ss") : "N/A",
-    },
-    {
-      title: "Thao tác",
-      key: "action",
-      fixed: "right",
-      render: (_, record: Room) => (
-        <Space size="small">
-          {/* Xem chi tiết */}
-          <Button
-            type="text"
-            icon={<EyeOutlined />}
-            title="Xem chi tiết"
-            onClick={() => handleViewRoom(record)}
-          />
-          {/* Chỉnh sửa */}
-          <Button
-            type="text"
-            icon={<EditOutlined />}
-            title="Chỉnh sửa"
-            onClick={() => handleEditRoom(record)}
-          />
-          {/* Xóa */}
-          <Popconfirm
-            title="Bạn có chắc chắn muốn xóa phòng này?"
-            onConfirm={() => handleDeleteRoom(record.id)}
-            okText="Xóa"
-            cancelText="Hủy"
-          >
-            <Button type="text" icon={<DeleteOutlined />} title="Xóa" />
-          </Popconfirm>
-        </Space>
-      ),
-    },
-  ];
-
   return (
     <div className="room-page">
-      {/* Bộ lọc */}
-      <Card className="mb-4 shadow-sm border-0 rounded-2xl">
-        <Row gutter={[16, 16]} align="bottom">
-          <Col xs={24} sm={12} md={8} lg={10}>
-            <SearchInput
-              value={filters.search}
-              onChange={(value) => {
-                setFilters({ ...filters, search: value });
-                setPagination((prev) => ({ ...prev, current: 1 }));
-              }}
-              placeholder="Tìm kiếm theo mã phòng"
-            />
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={14}>
-            <Space wrap>
-              <AdvancedFilterButton
-                showAdvancedFilters={showAdvancedFilters}
-                onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-              />
-              <ResetButton onClick={handleResetFilters} />
-            </Space>
-          </Col>
+      <RoomSummary
+        summary={summaryData}
+        loading={summaryLoading}
+        selectedStatus={filters.status}
+        onSelectStatus={(status) => handleFiltersChange({ status })}
+      />
 
-          {showAdvancedFilters && (
-            <>
-              <Col xs={24} sm={12} md={8} lg={6}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                  Tầng
-                </p>
-                <Select
-                  style={{ width: "100%" }}
-                  className="w-full h-12 rounded-2xl border-slate-100"
-                  placeholder="Chọn tầng"
-                  value={filters.floor}
-                  onChange={(val) => setFilters({ ...filters, floor: val })}
-                  allowClear
-                >
-                  {floors.map((f) => (
-                    <Select.Option key={f} value={f}>
-                      Tầng {f}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Col>
-              <Col xs={24} sm={12} md={8} lg={6}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                  Trạng thái
-                </p>
-                <Select
-                  style={{ width: "100%" }}
-                  className="w-full h-12 rounded-2xl border-slate-100"
-                  placeholder="Chọn trạng thái"
-                  value={filters.status}
-                  onChange={(val) => setFilters({ ...filters, status: val })}
-                  allowClear
-                >
-                  {Object.values(RoomStatus).map((s) => (
-                    <Select.Option key={s} value={s}>
-                      {STATUS_CONFIG[s].label}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Col>
-              <Col xs={24} sm={12} md={8} lg={6}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                  Tìm khách thuê
-                </p>
-                <Input
-                  placeholder="Nhập tên khách thuê..."
-                  value={filters.tenant}
-                  className="w-full h-12 rounded-2xl border-slate-100 shadow-sm"
-                  onChange={(e) =>
-                    setFilters({ ...filters, tenant: e.target.value })
-                  }
-                  allowClear
-                />
-              </Col>
-              <Col xs={24} sm={12} md={8} lg={6}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                  Thời gian tạo
-                </p>
-                <RangePicker
-                  style={{ width: "100%" }}
-                  className="w-full h-12 rounded-2xl border-slate-100"
-                  placeholder={["Từ ngày", "Đến ngày"]}
-                  value={filters.dateRange}
-                  onChange={(val) => setFilters({ ...filters, dateRange: val })}
-                />
-              </Col>
-            </>
-          )}
-        </Row>
-      </Card>
+      <RoomFilter
+        filters={filters}
+        onFiltersChange={handleFiltersChange}
+        floors={floors}
+        showAdvancedFilters={showAdvancedFilters}
+        onToggleAdvancedFilters={() =>
+          setShowAdvancedFilters(!showAdvancedFilters)
+        }
+        onResetFilters={handleResetFilters}
+      />
 
-      {/* Bảng dữ liệu */}
       <Card
         title={
           <div
             style={{
               display: "flex",
+              flexWrap: "wrap",
+              gap: 8,
+              paddingBlock: 8,
               justifyContent: "space-between",
               alignItems: "center",
             }}
           >
-            <Title
-              level={4}
-              style={{
-                margin: 0,
-                fontFamily: "sans-serif",
-                fontStyle: "italic",
-              }}
-            >
+            <Title level={4} style={{ margin: 0 }}>
               Danh sách phòng
             </Title>
-
-            {/* Thao tác */}
-            <Space>
+            <Space wrap>
+              <Segmented<"table" | "grid">
+                aria-label="Kiểu hiển thị danh sách phòng"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: "table", icon: <TableOutlined /> },
+                  { value: "grid", icon: <AppstoreOutlined /> },
+                ]}
+              />
               <Button
                 type="primary"
                 icon={<DownloadOutlined />}
@@ -647,25 +346,34 @@ export const RoomPage: React.FC = () => {
           </div>
         }
       >
-        <Table
-          columns={columns}
-          dataSource={paginatedData}
-          rowKey="id"
-          loading={isLoading}
-          pagination={false}
-          scroll={{ x: "max-content" }}
-        />
+        {view === "table" ? (
+          <RoomTable
+            rooms={paginatedData}
+            loading={isLoading}
+            currentPage={pagination.current}
+            pageSize={pagination.pageSize}
+            total={filteredData.length}
+            onView={handleViewRoom}
+            onEdit={handleEditRoom}
+            onDelete={handleDeleteRoom}
+            onUpdateStatus={handleUpdateStatus}
+          />
+        ) : (
+          <RoomGrid
+            rooms={paginatedData}
+            loading={isLoading}
+            onView={handleViewRoom}
+            onEdit={handleEditRoom}
+            onDelete={handleDeleteRoom}
+            onUpdateStatus={handleUpdateStatus}
+          />
+        )}
+        
         <Pagination
           currentPage={pagination.current}
           pageSize={pagination.pageSize}
           total={filteredData.length}
-          onChange={({ page, limit }) => {
-            setPagination((prev) => ({
-              ...prev,
-              current: page,
-              pageSize: limit,
-            }));
-          }}
+          onChange={({ page, limit }) => setPagination({ current: page, pageSize: limit })}
         />
       </Card>
 
@@ -685,27 +393,6 @@ export const RoomPage: React.FC = () => {
         room={detailRoom}
         onRefresh={refreshDetailRoom}
       />
-
-      <style>{`
-        /* Custom Select Styling */
-        .ant-select-selector {
-          border-radius: 16px !important;
-          border-color: #f1f5f9 !important;
-          background: #fff !important;
-          height: 48px !important;
-          padding: 0 16px !important;
-          display: flex;
-          align-items: center;
-        }
-        .ant-select-focused:not(.ant-select-disabled).ant-select:not(.ant-select-customize-input) .ant-select-selector {
-          border-color: #6366f1 !important;
-          background: #fff !important;
-          box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.05) !important;
-        }
-        .ant-picker {
-          border-radius: 16px !important;
-        }
-      `}</style>
     </div>
   );
 };

@@ -1,5 +1,6 @@
-import React from "react";
-import { Card } from "antd";
+import React, { useState } from "react";
+import { AppstoreOutlined, TableOutlined } from "@ant-design/icons";
+import { Card, Segmented } from "antd";
 import { useContract } from "../../hooks/contracts/useContract";
 import {
   ContractCardList,
@@ -28,8 +29,8 @@ export const ContractPage: React.FC = () => {
     confirmMutation,
   } = useContract();
 
-  // Show card view on mobile, tablet
-  const isCardView = isMobile;
+  const [selectedView, setSelectedView] = useState<"table" | "grid">();
+  const view = selectedView ?? (isMobile ? "grid" : "table");
 
   return (
     <div className="p-2 sm:p-6 lg:p-8 min-h-full">
@@ -62,8 +63,18 @@ export const ContractPage: React.FC = () => {
             onResetFilters={handleResetFilters}
           />
 
-          {/* Table */}
-          {isCardView ? (
+          <div className="mb-4 flex justify-end">
+            <Segmented<"table" | "grid">
+              aria-label="Kiểu hiển thị danh sách hợp đồng"
+              value={view}
+              onChange={setSelectedView}
+              options={[
+                { value: "table", icon: <TableOutlined />, label: <span className="sr-only">Bảng</span> },
+                { value: "grid", icon: <AppstoreOutlined />, label: <span className="sr-only">Lưới</span> },
+              ]}
+            />
+          </div>
+          {view === "grid" ? (
             <ContractCardList
               contracts={contracts}
               onConfirmContract={confirmMutation.mutate}
@@ -71,6 +82,7 @@ export const ContractPage: React.FC = () => {
           ) : (
             <ContractTable
               contracts={contracts}
+              fixedColumns={!isMobile}
               onConfirmContract={confirmMutation.mutate}
             />
           )}
@@ -91,32 +103,6 @@ export const ContractPage: React.FC = () => {
         </Card>
       </div>
 
-      <style>{`
-        .modern-table .ant-table-thead > tr > th {
-          background: #f9fafb;
-          color: #6b7280;
-          font-weight: 700;
-          font-size: 12px;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          padding: 20px 16px;
-          border-bottom: 2px solid #f3f4f6;
-        }
-        .modern-table .ant-table-tbody > tr > td {
-          padding: 20px 16px;
-          border-bottom: 1px solid #f9fafb;
-        }
-        .modern-table .ant-table-row:hover > td {
-          background: #fcfcfd !important;
-        }
-        .ant-pagination-item-active {
-          border-radius: 10px;
-          border-color: #0f2240;
-        }
-        .ant-pagination-item-active a {
-          color: #0f2240;
-        }
-      `}</style>
     </div>
   );
 };

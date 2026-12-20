@@ -1,9 +1,10 @@
-import type { CreateRoomRequest, RoomStatus, UpdateRoomRequest } from "../types/room";
+import type { CreateRoomRequest, Room, RoomStatus, RoomSummary, UpdateRoomRequest } from "../types/room";
 import { request } from "../utils/request";
-import type { Room } from "../types/room";
 
 export const roomApi = {
-    getRooms: () => request.get("/room"),
+    getRooms: (params?: Record<string, unknown>) => request.get("/room", { params }),
+
+    getRoomSummary: (): Promise<RoomSummary> => request.get("/room/summary"),
 
     getRoomById: (id: number): Promise<Room> => request.get(`/room/${id}`),
 

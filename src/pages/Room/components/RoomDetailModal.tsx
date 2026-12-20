@@ -1,34 +1,32 @@
 import React from "react";
 import {
-  Modal,
+  Button,
   Descriptions,
+  Divider,
+  Modal,
+  Space,
   Tag,
   Typography,
-  Divider,
-  Space,
-  Button,
 } from "antd";
 import {
-  HomeOutlined,
+  AppstoreOutlined,
+  CalendarOutlined,
+  CloseOutlined,
   DollarOutlined,
   ExpandOutlined,
-  TeamOutlined,
+  HomeOutlined,
   InfoCircleOutlined,
-  CheckCircleOutlined,
-  SettingOutlined,
-  CloseCircleOutlined,
-  AppstoreOutlined,
   SafetyOutlined,
-  CloseOutlined,
-  CalendarOutlined,
+  TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { type Room, RoomStatus } from "../../types/room";
 import dayjs from "dayjs";
 import { createStyles } from "antd-style";
-import { formatDateTime } from "../../utils/dataFormat";
-import { ImageUpload } from "../../components/Upload/ImageUpload";
-import { formatCurrency } from "../../utils/helper";
+import type { Room } from "../../../types/room";
+import { formatDateTime } from "../../../utils/dataFormat";
+import { ImageUpload } from "../../../components/Upload/ImageUpload";
+import { formatCurrency } from "../../../utils/helper";
+import { ROOM_STATUS_CONFIG } from "../constants";
 
 const { Title, Text } = Typography;
 
@@ -69,13 +67,6 @@ const useStyles = createStyles(() => ({
     color: "#1e293b",
     fontWeight: 500,
   },
-  imageCard: {
-    width: "100%",
-    height: "150px",
-    objectFit: "cover",
-    borderRadius: "12px",
-    border: "1px solid #e2e8f0",
-  },
 }));
 
 interface RoomDetailModalProps {
@@ -85,33 +76,7 @@ interface RoomDetailModalProps {
   onRefresh?: () => void;
 }
 
-const STATUS_MAP: Record<
-  RoomStatus,
-  { label: string; color: string; icon: React.ReactNode }
-> = {
-  [RoomStatus.AVAILABLE]: {
-    label: "Còn trống",
-    color: "success",
-    icon: <CheckCircleOutlined />,
-  },
-  [RoomStatus.OCCUPIED]: {
-    label: "Đang thuê",
-    color: "error",
-    icon: <HomeOutlined />,
-  },
-  [RoomStatus.MAINTENANCE]: {
-    label: "Bảo trì",
-    color: "warning",
-    icon: <SettingOutlined />,
-  },
-  [RoomStatus.INACTIVE]: {
-    label: "Ngừng kinh doanh",
-    color: "default",
-    icon: <CloseCircleOutlined />,
-  },
-};
-
-const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
+export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
   open,
   onCancel,
   room,
@@ -121,9 +86,7 @@ const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
 
   if (!room) return null;
 
-  console.log("RoomDetailModal rendering with images:", room.images);
-
-  const statusInfo = STATUS_MAP[room.status];
+  const statusInfo = ROOM_STATUS_CONFIG[room.status];
 
   return (
     <Modal
@@ -146,11 +109,11 @@ const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
             {room.name}
           </Title>
           <Tag
-            color={statusInfo.color}
+            color={statusInfo.tagColor}
             icon={statusInfo.icon}
             style={{ borderRadius: 6, padding: "2px 10px", fontSize: 14 }}
           >
-            {statusInfo.label}
+            {statusInfo.detailLabel}
           </Tag>
         </Space>
       </div>
@@ -290,7 +253,6 @@ const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
         </div>
       </div>
 
-      {/* FOOTER */}
       <div
         style={{
           display: "flex",
@@ -298,16 +260,7 @@ const RoomDetailModal: React.FC<RoomDetailModalProps> = ({
           paddingTop: "20px",
         }}
       >
-        <Button
-          icon={<CloseOutlined />}
-          onClick={onCancel}
-          style={{
-            borderRadius: 8,
-            paddingInline: 24,
-            height: 38,
-            fontWeight: 500,
-          }}
-        >
+        <Button icon={<CloseOutlined />} onClick={onCancel}>
           Đóng
         </Button>
       </div>

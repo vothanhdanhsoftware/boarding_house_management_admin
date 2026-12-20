@@ -1,42 +1,7 @@
 import { Modal } from "antd";
-import { PlusOutlined, EditOutlined } from "@ant-design/icons";
-import type { Room, RoomFormValues } from "../../types/room";
+import { EditOutlined, PlusOutlined } from "@ant-design/icons";
+import type { Room, RoomFormValues } from "../../../types/room";
 import { RoomForm } from "./RoomForm";
-import { createStyles } from "antd-style";
-
-const useStyles = createStyles(() => ({
-  modal: {
-    ".ant-modal-content": {
-      padding: 0,
-      borderRadius: "16px",
-      overflow: "hidden",
-    },
-    ".ant-modal-header": {
-      background: "#137fdeff",
-      padding: "20px 24px",
-      margin: 0,
-    },
-    ".ant-modal-title": {
-      color: "#fff !important",
-      fontSize: "20px",
-      fontWeight: 600,
-      display: "flex",
-      alignItems: "center",
-      gap: "10px",
-    },
-    ".ant-modal-close": {
-      color: "#fff !important",
-      top: "24px",
-      right: "20px",
-      "&:hover": {
-        background: "rgba(255,255,255,0.1)",
-      },
-    },
-    ".ant-modal-body": {
-      padding: "24px",
-    },
-  },
-}));
 
 type Mode = "create" | "edit";
 
@@ -59,7 +24,6 @@ export const RoomModal = ({
   initialData,
   onRefresh,
 }: RoomModalProps) => {
-  const { styles } = useStyles();
 
   const getTitle = () => {
     switch (mode) {
@@ -88,7 +52,7 @@ export const RoomModal = ({
       footer={null}
       width={750}
       centered
-      className={styles.modal}
+      destroyOnHidden
     >
       {(mode === "create" || mode === "edit") && (
         <RoomForm

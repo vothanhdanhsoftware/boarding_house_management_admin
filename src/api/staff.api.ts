@@ -1,8 +1,12 @@
+import type { StatusSummary } from "../types/statusSummary";
 import { request } from "../utils/request"
 import type { PaginatedResponse } from "../types/pagination"
 import type { CreateStaffRequest, GetStaffParams, Staff, StaffStatus, UpdateStaffRequest } from "../types/staff"
 
 export const staffApi = {
+  getSummary: (): Promise<StatusSummary<StaffStatus>> =>
+    request.get("/staffs/summary"),
+
     getStaff: (params?: GetStaffParams): Promise<PaginatedResponse<Staff>> =>
         request.get("/staffs", { params }),
 

@@ -89,7 +89,7 @@ export interface GetStaffParams {
     search?: string;
     status?: string;
     position?: string;
-    startDate?: Date;
-    endDate?: Date;
-    createdAt?: Date;
+    startDate?: string;
+    endDate?: string;
+    createdAt?: string;
 }

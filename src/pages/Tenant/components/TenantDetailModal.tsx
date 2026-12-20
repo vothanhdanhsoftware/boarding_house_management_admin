@@ -21,9 +21,8 @@ import {
   PictureOutlined,
   FileTextOutlined,
 } from "@ant-design/icons";
-import { useImperativeHandle, useState, forwardRef } from "react";
-import type { Tenant } from "../../types/tenant";
-import { formatDate } from "../../utils/dataFormat";
+import { type Tenant, TenantStatusLabel } from "../../../types/tenant";
+import { formatDate } from "../../../utils/dataFormat";
 import { createStyles } from "antd-style";
 
 const { Text } = Typography;
@@ -104,26 +103,13 @@ const useStyles = createStyles(() => ({
   },
 }));
 
-export interface TenantModalDetailRef {
-  handleOpen: (tenant: Tenant) => void;
+interface TenantDetailModalProps {
+  tenant: Tenant;
+  onCancel: () => void;
 }
 
-export const TenantModalDetail = forwardRef<TenantModalDetailRef>((_, ref) => {
+export function TenantDetailModal({ tenant, onCancel }: TenantDetailModalProps) {
   const { styles } = useStyles();
-  const [visible, setVisible] = useState(false);
-  const [tenant, setTenant] = useState<Tenant | null>(null);
-
-  useImperativeHandle(ref, () => ({
-    handleOpen: (tenant: Tenant) => {
-      setTenant(tenant);
-      setVisible(true);
-    },
-  }));
-
-  const handleClose = () => {
-    setVisible(false);
-    setTenant(null);
-  };
 
   const getFullUrl = (url: string) => {
     if (!url) return "";
@@ -134,7 +120,6 @@ export const TenantModalDetail = forwardRef<TenantModalDetailRef>((_, ref) => {
     return `${baseUrl}${url}`;
   };
 
-  if (!tenant) return null;
 
   return (
     <Modal
@@ -144,8 +129,8 @@ export const TenantModalDetail = forwardRef<TenantModalDetailRef>((_, ref) => {
           <span>Chi tiết khách thuê</span>
         </>
       }
-      open={visible}
-      onCancel={handleClose}
+      open
+      onCancel={onCancel}
       footer={null}
       width={800}
       className={styles.modal}
@@ -160,16 +145,14 @@ export const TenantModalDetail = forwardRef<TenantModalDetailRef>((_, ref) => {
         />
         <div>
           <h3 className={styles.name}>{tenant.fullName}</h3>
-          <Space style={{ marginTop: "8px" }}>
+          <Space className="mt-2">
             <Tag
               color={tenant.status === "ACTIVE" ? "success" : "error"}
-              style={{ borderRadius: "6px", padding: "2px 10px" }}
+              className="rounded-md px-2.5 py-0.5"
             >
-              {tenant.status === "ACTIVE"
-                ? "ĐANG HOẠT ĐỘNG"
-                : "NGỪNG HOẠT ĐỘNG"}
+              {TenantStatusLabel[tenant.status].toLocaleUpperCase("vi")}
             </Tag>
-            <Tag color="blue" style={{ borderRadius: "6px" }}>
+            <Tag color="blue" className="rounded-md">
               ID: {tenant.id}
             </Tag>
           </Space>
@@ -260,7 +243,7 @@ export const TenantModalDetail = forwardRef<TenantModalDetailRef>((_, ref) => {
 
       {tenant.tenantImages && tenant.tenantImages.length > 0 && (
         <>
-          <Divider style={{ marginTop: 32 }}>
+          <Divider className="mt-8">
             <span className={styles.sectionTitle}>
               <PictureOutlined /> Hình ảnh CCCD
             </span>
@@ -272,12 +255,7 @@ export const TenantModalDetail = forwardRef<TenantModalDetailRef>((_, ref) => {
                   <Image
                     src={getFullUrl(img.url)}
                     alt="CCCD"
-                    style={{
-                      width: "100%",
-                      height: "200px",
-                      objectFit: "cover",
-                      borderRadius: "8px",
-                    }}
+                    className="w-full h-[200px] object-cover rounded-lg"
                   />
                 </div>
               </Col>
@@ -286,16 +264,9 @@ export const TenantModalDetail = forwardRef<TenantModalDetailRef>((_, ref) => {
         </>
       )}
 
-      <div
-        style={{
-          marginTop: 24,
-          fontSize: 12,
-          color: "#94a3b8",
-          textAlign: "right",
-        }}
-      >
+      <div className="mt-6 text-xs text-slate-400 text-right">
         Ngày tham gia: {formatDate(tenant.createdAt)}
       </div>
     </Modal>
   );
-});
+}

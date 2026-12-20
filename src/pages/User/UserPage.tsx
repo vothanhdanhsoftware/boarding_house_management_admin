@@ -1,93 +1,65 @@
+import { AppstoreOutlined, TableOutlined } from "@ant-design/icons";
+import { Card, Flex, message, Segmented, Typography } from "antd";
+import { UserStatus, UserStatusLabel, type User } from "../../types/user";
 import {
-  EditOutlined,
-  DeleteOutlined,
-  EyeOutlined,
-  PauseOutlined,
-  PlayCircleOutlined,
-  FilterOutlined,
-  ReloadOutlined,
-} from "@ant-design/icons";
-import type { ColumnsType } from "antd/es/table";
-import {
-  RoleType,
-  UserStatus,
-  UserStatusLabel,
-  type User,
-  type UserRole,
-} from "../../types/user";
-import {
-  Button,
-  Card,
-  Col,
-  Input,
-  message,
-  Popconfirm,
-  Row,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography,
-} from "antd";
-import { useEffect, useState, useRef } from "react";
+  UserDetailModal,
+  type UserDetailModalRef,
+  UserFilter,
+  type UserFilters,
+  UserGrid,
+  UserTable,
+} from "./components";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { StatusSummaryCards } from "../../components/common/StatusSummaryCards";
+import { useState, useRef } from "react";
 import { userApi } from "../../api/user.api";
-import { RoleColorMap } from "../../constants";
-import { UserDetailModal, type UserDetailModalRef } from "./UserModalDetail";
 import { Pagination } from "../../components/Pagination/Pagination";
 
 const { Title } = Typography;
 
 export const UserPage: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<User[]>([]);
-  const [filters, setFilters] = useState({
+  const [view, setView] = useState<"table" | "grid">("table");
+  const queryClient = useQueryClient();
+  const [filters, setFilters] = useState<UserFilters>({
     search: "",
-    roleName: undefined as RoleType | undefined,
-    isActive: undefined as boolean | undefined,
+    roleName: undefined,
+    isActive: undefined,
   });
 
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 10,
-    total: 0,
   });
 
   const detailModalRef = useRef<UserDetailModalRef>(null);
 
-  const fetchUsers = async (
-    page = pagination.current,
-    limit = pagination.pageSize,
-  ) => {
-    setLoading(true);
-    try {
-      const res = await userApi.getUsers({
-        page,
-        limit,
-        search: filters.search,
-        isActive: filters.isActive,
-        roleName: filters.roleName,
-      });
-      setData(res.data);
-      setPagination((prev) => ({
-        ...prev,
-        current: res.page,
-        total: res.total,
-        pageSize: res.limit,
-      }));
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
+  const { data: users, isLoading: loading } = useQuery({
+    queryKey: ["users", "list", pagination, filters],
+    queryFn: () => userApi.getUsers({
+      page: pagination.current,
+      limit: pagination.pageSize,
+      ...filters,
+    }),
+  });
+  const data = users?.data ?? [];
+  const total = users?.total ?? 0;
+  const { data: summary, isLoading: summaryLoading } = useQuery({
+    queryKey: ["users", "summary"],
+    queryFn: userApi.getSummary,
+  });
+
+  const changeFilters = (values: Partial<UserFilters>) => {
+    setFilters((prev) => ({ ...prev, ...values }));
+    setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
-  useEffect(() => {
-    fetchUsers(1);
-  }, [filters.search, filters.roleName, filters.isActive]);
+  const selectedStatus = filters.isActive === undefined ? undefined : filters.isActive ? "ACTIVE" : "INACTIVE";
+  const handleSelectStatus = (status?: keyof typeof UserStatus) =>
+    changeFilters({ isActive: status && UserStatus[status] });
 
   // Reset filter
   const handleResetFilters = () => {
-    setFilters({
+    changeFilters({
       search: "",
       roleName: undefined,
       isActive: undefined,
@@ -101,239 +73,74 @@ export const UserPage: React.FC = () => {
       message.success(
         isActive ? "Kích hoạt thành công" : "Ngừng hoạt động thành công",
       );
-      fetchUsers();
+      await queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
       console.error(error);
     }
   };
 
-  const columns: ColumnsType<User> = [
-    {
-      title: "STT",
-      dataIndex: "stt",
-      key: "stt",
-      fixed: "left",
-      render: (_, __, index) => {
-        return (
-          pagination.total -
-          (pagination.pageSize * (pagination.current - 1) + index)
-        );
-      },
-    },
-    {
-      title: "Tên người dùng",
-      dataIndex: "username",
-      key: "username",
-      fixed: "left",
-      render: (text) => <strong>{text}</strong>,
-    },
-    {
-      title: "Email",
-      dataIndex: "email",
-      key: "email",
-    },
-    {
-      title: "Số điện thoại",
-      dataIndex: "phone",
-      key: "phone",
-    },
-    {
-      title: "Vai trò",
-      dataIndex: "userRoles",
-      key: "userRoles",
-      render: (userRoles: UserRole[]) => (
-        <Tag color={RoleColorMap[userRoles?.[0]?.role?.name]}>
-          {userRoles?.[0]?.role?.description?.label}
-        </Tag>
-      ),
-    },
-    {
-      title: "Trạng thái",
-      dataIndex: "isActive",
-      key: "isActive",
-      render: (isActive: boolean) => (
-        <Tag color={isActive ? "success" : "error"}>
-          {isActive ? "Đang hoạt động" : "Ngừng hoạt động"}
-        </Tag>
-      ),
-    },
-    {
-      title: "Ngày tạo",
-      dataIndex: "createdAt",
-      key: "createdAt",
-      render: (date: string) => new Date(date).toLocaleDateString("vi-VN"),
-    },
-    {
-      title: "Ngày cập nhật",
-      dataIndex: "updatedAt",
-      key: "updatedAt",
-      render: (date: string) => new Date(date).toLocaleDateString("vi-VN"),
-    },
-    {
-      title: "Thao tác",
-      key: "action",
-      fixed: "right",
-      render: (_, record: User) => (
-        <Space size="small">
-          <Button
-            type="text"
-            icon={<EyeOutlined />}
-            title="Xem chi tiết"
-            onClick={() => detailModalRef.current?.handleView(record)}
-          />
-          {record.isActive && (
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              title="Chỉnh sửa"
-              onClick={() => {}}
-            />
-          )}
-          {!record.isActive && (
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              title="Chỉnh sửa"
-              disabled
-            />
-          )}
-
-          {record.isActive && (
-            <Button
-              type="text"
-              icon={<PauseOutlined />}
-              title="Ngừng hoạt động"
-              onClick={() => handleUpdateUserActive(record.id, false)}
-            />
-          )}
-          {!record.isActive && (
-            <Button
-              type="text"
-              icon={<PlayCircleOutlined />}
-              title="Hoạt động"
-              onClick={() => handleUpdateUserActive(record.id, true)}
-            />
-          )}
-
-          <Popconfirm
-            title="Bạn có chắc chắn muốn xóa người dùng này?"
-            onConfirm={() => {}}
-            okText="Xóa"
-            cancelText="Hủy"
-          >
-            <Button type="text" icon={<DeleteOutlined />} title="Xóa" />
-          </Popconfirm>
-        </Space>
-      ),
-    },
-  ];
+  const handleView = (user: User) => detailModalRef.current?.handleView(user);
 
   return (
     <div className="user-page">
-      {/* Bộ lọc */}
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16} align="middle">
-          <Col xs={24} sm={12} md={8} lg={6}>
-            <Input
-              placeholder="Tìm kiếm tên người dùng, email, số điện thoại"
-              value={filters.search}
-              onChange={(e) =>
-                setFilters({ ...filters, search: e.target.value })
-              }
-              allowClear
+      <StatusSummaryCards
+        title="Tổng số người dùng"
+        labels={UserStatusLabel}
+        summary={summary}
+        loading={summaryLoading}
+        selected={selectedStatus}
+        onSelect={handleSelectStatus}
+      />
+      <Flex vertical gap="middle">
+        <UserFilter
+          filters={filters}
+          selectedStatus={selectedStatus}
+          onFiltersChange={changeFilters}
+          onSelectStatus={handleSelectStatus}
+          onReset={handleResetFilters}
+        />
+        <Card
+          title={
+            <Flex align="center" justify="space-between" gap="small" wrap>
+              <Title level={4} className="!m-0">Quản lý người dùng</Title>
+              <Segmented<"table" | "grid">
+                aria-label="Kiểu hiển thị danh sách người dùng"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: "table", icon: <TableOutlined />, label: <span className="sr-only">Bảng</span> },
+                  { value: "grid", icon: <AppstoreOutlined />, label: <span className="sr-only">Lưới</span> },
+                ]}
+              />
+            </Flex>
+          }
+        >
+          {view === "table" ? (
+            <UserTable
+              users={data}
+              loading={loading}
+              currentPage={pagination.current}
+              pageSize={pagination.pageSize}
+              total={total}
+              onView={handleView}
+              onUpdateStatus={handleUpdateUserActive}
             />
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={6}>
-            <Select
-              style={{ width: "100%" }}
-              placeholder="Chọn vai trò"
-              value={filters.roleName}
-              onChange={(value) => setFilters({ ...filters, roleName: value })}
-              allowClear
-            >
-              {Object.entries(RoleType).map(([key, value]) => (
-                <Select.Option key={key} value={key}>
-                  {value}
-                </Select.Option>
-              ))}
-            </Select>
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={6}>
-            <Select
-              style={{ width: "100%" }}
-              placeholder="Chọn trạng thái"
-              value={filters.isActive}
-              onChange={(value) => setFilters({ ...filters, isActive: value })}
-              allowClear
-            >
-              {Object.entries(UserStatus).map(([key, value]) => (
-                <Select.Option key={key} value={value}>
-                  {UserStatusLabel[key]}
-                </Select.Option>
-              ))}
-            </Select>
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={6}>
-            <Space>
-              <Button
-                icon={<FilterOutlined />}
-                type="primary"
-                onClick={() => {}}
-              >
-                Lọc ({data.length})
-              </Button>
-              <Button icon={<ReloadOutlined />} onClick={handleResetFilters}>
-                Reset
-              </Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
-
-      {/* Bảng dữ liệu */}
-      <Card
-        title={
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <Title
-              level={4}
-              style={{
-                margin: 0,
-                fontFamily: "sans-serif",
-                fontStyle: "italic",
-              }}
-            >
-              Quản lý người dùng
-            </Title>
-          </div>
-        }
-      >
-        <Table
-          columns={columns}
-          dataSource={data}
-          rowKey="id"
-          loading={loading}
-          pagination={false}
-          scroll={{ x: "max-content" }}
-        />
-        <Pagination
-          currentPage={pagination.current}
-          pageSize={pagination.pageSize}
-          total={data.length}
-          onChange={({ page, limit }) => {
-            setPagination((prev) => ({
-              ...prev,
-              current: page,
-              pageSize: limit,
-            }));
-          }}
-        />
-      </Card>
+          ) : (
+            <UserGrid
+              users={data}
+              loading={loading}
+              onView={handleView}
+              onUpdateStatus={handleUpdateUserActive}
+            />
+          )}
+          <Pagination
+            currentPage={pagination.current}
+            pageSize={pagination.pageSize}
+            total={total}
+            onChange={({ page, limit }) => setPagination({ current: page, pageSize: limit })}
+          />
+        </Card>
+      </Flex>
 
       <UserDetailModal modalRef={detailModalRef} />
     </div>

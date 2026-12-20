@@ -1,13 +1,13 @@
 import { Button, message, Modal } from "antd";
-import { EditOutlined, CloseOutlined } from "@ant-design/icons";
-import { useImperativeHandle, useState, forwardRef } from "react";
+import { UserAddOutlined, CloseOutlined } from "@ant-design/icons";
+import { useState } from "react";
 import { Form } from "antd";
-import { tenantApi } from "../../api/tenant.api";
+import { tenantApi } from "../../../api/tenant.api";
 import { createStyles } from "antd-style";
 import { TenantForm } from "./TenantForm";
-import { handleRequestError } from "../../utils/handleRequestError";
-import type { Tenant, UpdateTenantRequest } from "../../types/tenant";
+import { handleRequestError } from "../../../utils/handleRequestError";
 import type { UploadFile } from "antd";
+import type { CreateTenantRequest } from "../../../types/tenant";
 
 const useStyles = createStyles(() => ({
   modal: {
@@ -76,81 +76,36 @@ const useStyles = createStyles(() => ({
   },
 }));
 
-export interface TenantEditModalRef {
-  handleOpen: (tenant: Tenant) => void;
-}
-
-interface TenantEditModalProps {
+interface TenantCreateModalProps {
+  onCancel: () => void;
   onSuccess: () => void;
 }
 
-export const TenantEditModal = forwardRef<
-  TenantEditModalRef,
-  TenantEditModalProps
->(({ onSuccess }, ref) => {
+export function TenantCreateModal({ onCancel, onSuccess }: TenantCreateModalProps) {
   const { styles } = useStyles();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const [currentTenant, setCurrentTenant] = useState<Tenant | null>(null);
-
-  useImperativeHandle(ref, () => ({
-    handleOpen: (tenant: Tenant) => {
-      setCurrentTenant(tenant);
-      setVisible(true);
-    },
-  }));
-
-  const handleClose = () => {
-    setVisible(false);
-    setCurrentTenant(null);
-  };
 
   const handleSubmit = async () => {
     try {
-      if (!currentTenant) return;
       const values = await form.validateFields();
       setLoading(true);
 
-      // Format data
-      const payload: UpdateTenantRequest = {
+      const payload: CreateTenantRequest = {
         ...values,
         dateOfBirth: values.dateOfBirth
           ? values.dateOfBirth.toISOString()
           : null,
-        avatarUrl:
-          values.avatarUrl?.[0]?.response?.url ||
-          values.avatarUrl?.[0]?.url ||
-          null,
+        avatarUrl: values.avatarUrl?.[0]?.response?.url || null,
         idCardImages:
           values.idCardImages
-            ?.map((file: UploadFile) => file.response?.url || file.url)
+            ?.map((file: UploadFile) => file.response?.url)
             .filter(Boolean) || [],
       };
 
-      // Clean URLs if they are absolute for the API
-      if (payload.avatarUrl?.startsWith("http")) {
-        const apiUrl =
-          import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1";
-        const baseUrl = apiUrl.replace("/api/v1", "");
-        payload.avatarUrl = payload.avatarUrl.replace(baseUrl, "");
-      }
-
-      if (payload.idCardImages) {
-        payload.idCardImages = payload.idCardImages.map((url: string) => {
-          if (url.startsWith("http")) {
-            const apiUrl =
-              import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1";
-            const baseUrl = apiUrl.replace("/api/v1", "");
-            return url.replace(baseUrl, "");
-          }
-          return url;
-        });
-      }
-
-      await tenantApi.updateTenant(currentTenant.id, payload);
-      message.success("Cập nhật thông tin khách thuê thành công");
-      handleClose();
+      await tenantApi.createTenant(payload);
+      message.success("Tạo khách thuê mới thành công");
+      onCancel();
       onSuccess();
     } catch (error) {
       console.error(error);
@@ -162,19 +117,19 @@ export const TenantEditModal = forwardRef<
 
   return (
     <Modal
-      open={visible}
-      onCancel={handleClose}
+      open
+      onCancel={onCancel}
       title={
         <>
-          <EditOutlined />
-          <span>Chỉnh sửa thông tin khách thuê</span>
+          <UserAddOutlined />
+          <span>Thêm khách thuê mới</span>
         </>
       }
       className={styles.modal}
       width={700}
       centered
       footer={[
-        <Button key="cancel" onClick={handleClose} className={styles.cancelBtn}>
+        <Button key="cancel" onClick={onCancel} className={styles.cancelBtn}>
           <CloseOutlined /> Hủy & Đóng
         </Button>,
         <Button
@@ -184,16 +139,11 @@ export const TenantEditModal = forwardRef<
           onClick={handleSubmit}
           className={styles.submitBtn}
         >
-          <EditOutlined /> Lưu thay đổi
+          <UserAddOutlined /> Tạo khách thuê
         </Button>,
       ]}
     >
-      <TenantForm
-        key={currentTenant?.id}
-        form={form}
-        mode="edit"
-        initialValues={currentTenant}
-      />
+      <TenantForm form={form} mode="create" />
     </Modal>
   );
-});
+}

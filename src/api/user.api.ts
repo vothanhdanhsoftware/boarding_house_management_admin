@@ -1,9 +1,14 @@
+import type { StatusSummary } from "../types/statusSummary";
+import type { UserStatus } from "../types/user";
 import { request } from "../utils/request";
 import type { UpdateUserProfileCommand, User } from "../types/user";
 import type { PaginatedResponse } from "../types/pagination";
 import type { GetUsersQuery } from "../types/user";
 
 export const userApi = {
+  getSummary: (): Promise<StatusSummary<keyof typeof UserStatus>> =>
+    request.get("/users/summary"),
+
     getUsers: (query: GetUsersQuery): Promise<PaginatedResponse<User>> =>
         request.get("/users", { params: query }),
 

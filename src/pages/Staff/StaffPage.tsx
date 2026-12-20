@@ -1,61 +1,52 @@
 import {
-  EditOutlined,
-  DeleteOutlined,
-  EyeOutlined,
-  PauseOutlined,
-  PlayCircleOutlined,
+  StaffCreateModal,
+  StaffDetailModal,
+  StaffEditModal,
+  StaffFilter,
+  StaffGrid,
+  StaffTable,
+  type StaffFilters,
+} from "./components";
+import { StatusSummaryCards } from "../../components/common/StatusSummaryCards";
+import {
+  AppstoreOutlined,
+  TableOutlined,
   PlusOutlined,
   DownloadOutlined,
 } from "@ant-design/icons";
-import type { ColumnsType } from "antd/es/table";
 import {
   Button,
   Card,
-  Col,
-  DatePicker,
+  Flex,
   message,
-  Popconfirm,
-  Row,
-  Select,
+  Segmented,
   Space,
-  Table,
-  Tag,
   Typography,
 } from "antd";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { staffApi } from "../../api/staff.api";
 import {
-  StaffPositionLabel,
   StaffStatus,
   StaffStatusLabel,
   type Staff,
 } from "../../types/staff";
-import { StaffColorMap, StaffStatusColorMap } from "../../constants";
-import { StaffCreateModal, type StaffCreateModalRef } from "./StaffCreateModal";
-import { StaffDetailModal, type StaffDetailModalRef } from "./StaffModalDetail";
-import { StaffEditModal, type StaffEditModalRef } from "./StaffEditModal";
 import { formatDate, formatDateTime } from "../../utils/dataFormat";
 import { useDebounce } from "../../hooks/useDebounce";
 // import * as XLSX from "xlsx";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { Pagination } from "../../components/Pagination/Pagination";
-import { SearchInput } from "../../components/common/SearchInput";
-import { AdvancedFilterButton } from "../../components/common/AdvancedFilterButton";
-import { ResetButton } from "../../components/common/ResetButton";
-import { useIsMobile } from "../../hooks/useIsMobile";
 
 const { Title } = Typography;
-const { RangePicker } = DatePicker;
 
 export const StaffPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const isMobile = useIsMobile();
-  const createModalRef = useRef<StaffCreateModalRef>(null);
-  const detailModalRef = useRef<StaffDetailModalRef>(null);
-  const editModalRef = useRef<StaffEditModalRef>(null);
-  const [filters, setFilters] = useState({
+  const [view, setView] = useState<"table" | "grid">("table");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editStaff, setEditStaff] = useState<Staff | null>(null);
+  const [detailStaff, setDetailStaff] = useState<Staff | null>(null);
+  const [filters, setFilters] = useState<StaffFilters>({
     search: "",
     status: "",
     position: "",
@@ -68,7 +59,6 @@ export const StaffPage: React.FC = () => {
     current: 1,
     pageSize: 10,
   });
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
   const { data: staffData, isLoading } = useQuery({
     queryKey: [
@@ -107,13 +97,23 @@ export const StaffPage: React.FC = () => {
   const staffs = staffData?.data || [];
   const total = staffData?.total || 0;
 
+  const { data: summary, isLoading: summaryLoading } = useQuery({
+    queryKey: ["staffs", "summary"],
+    queryFn: staffApi.getSummary,
+  });
+
   const handleRefresh = () => {
     queryClient.invalidateQueries({ queryKey: ["staffs"] });
+    queryClient.invalidateQueries({ queryKey: ["users"] });
   };
 
-  // Reset filter
+  const handleFiltersChange = (changes: Partial<StaffFilters>) => {
+    setFilters((prev) => ({ ...prev, ...changes }));
+    setPagination((prev) => ({ ...prev, current: 1 }));
+  };
+
   const handleResetFilters = () => {
-    setFilters({
+    handleFiltersChange({
       search: "",
       status: "",
       position: "",
@@ -121,7 +121,6 @@ export const StaffPage: React.FC = () => {
       endDate: null,
       createdAt: null,
     });
-    setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
   // Handle update user active
@@ -218,354 +217,37 @@ export const StaffPage: React.FC = () => {
     );
   };
 
-  const columns: ColumnsType<Staff> = [
-    {
-      title: "STT",
-      dataIndex: "stt",
-      key: "stt",
-      fixed: isMobile ? undefined : ("left" as const),
-      render: (_, __, index: number) =>
-        total - (pagination.current - 1) * pagination.pageSize - index,
-    },
-    {
-      title: "Tên nhân viên",
-      dataIndex: "fullName",
-      key: "fullName",
-      fixed: isMobile ? undefined : ("left" as const),
-      render: (text) => <strong>{text}</strong>,
-    },
-    {
-      title: "CCCD",
-      dataIndex: "idNumber",
-      key: "idNumber",
-      render: (text) => text || "N/A",
-    },
-    {
-      title: "Số điện thoại",
-      dataIndex: "phone",
-      key: "phone",
-      render: (text) => text || "N/A",
-    },
-    {
-      title: "Ngày sinh",
-      dataIndex: "dateOfBirth",
-      key: "dateOfBirth",
-      render: (date: string) => formatDate(date) || "N/A",
-    },
-    {
-      title: "Giới tính",
-      dataIndex: "gender",
-      key: "gender",
-      render: (text) => text || "N/A",
-    },
-    {
-      title: "Địa chỉ",
-      dataIndex: "address",
-      key: "address",
-      render: (text) => text || "N/A",
-    },
-    {
-      title: "Chức vụ",
-      dataIndex: "position",
-      key: "position",
-      render: (text) => <Tag color={StaffColorMap[text]}>{text}</Tag>,
-    },
-    {
-      title: "Trạng thái",
-      dataIndex: "status",
-      key: "status",
-      render: (status: StaffStatus) => (
-        <Tag color={StaffStatusColorMap[status]}>
-          {StaffStatusLabel[status]}
-        </Tag>
-      ),
-    },
-    {
-      title: "Ngày bắt đầu làm",
-      dataIndex: "startDate",
-      key: "startDate",
-      render: (date: string) => formatDate(date),
-    },
-    {
-      title: "Ngày kết thúc làm",
-      dataIndex: "endDate",
-      key: "endDate",
-      render: (date: string) => formatDate(date),
-    },
-    {
-      title: "Ghi chú",
-      dataIndex: "note",
-      key: "note",
-      render: (text) => text || "N/A",
-    },
-    {
-      title: "Ngày tạo",
-      dataIndex: "createdAt",
-      key: "createdAt",
-      render: (date: string) => formatDateTime(date),
-    },
-    {
-      title: "Ngày cập nhật",
-      dataIndex: "updatedAt",
-      key: "updatedAt",
-      render: (date: string) => formatDateTime(date),
-    },
-    {
-      title: "Thao tác",
-      key: "action",
-      fixed: isMobile ? undefined : ("right" as const),
-      render: (_, record: Staff) => (
-        <Space size="small">
-          {/*Xem chi tiết*/}
-          <Button
-            type="text"
-            icon={<EyeOutlined />}
-            title="Xem chi tiết"
-            onClick={() => {
-              detailModalRef.current?.handleView(record);
-            }}
-          />
-          {/* Chỉnh sửa */}
-          {record.status && (
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              title="Chỉnh sửa"
-              onClick={() => {
-                editModalRef.current?.handleEdit(record);
-              }}
-            />
-          )}
-          {!record.status && (
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              title="Chỉnh sửa"
-              disabled
-            />
-          )}
-          {/* Ngừng hoạt động */}
-          {record.status === StaffStatus.ACTIVE && (
-            <>
-              <Popconfirm
-                title="Bạn có chắc chắn muốn ngừng hoạt động nhân viên này?"
-                onConfirm={() =>
-                  handleUpdateStatus(record.id, StaffStatus.INACTIVE)
-                }
-                okText="Có"
-                cancelText="Không"
-              >
-                <Button
-                  type="text"
-                  icon={<PauseOutlined />}
-                  title="Ngừng hoạt động"
-                />
-              </Popconfirm>
-              <Popconfirm
-                title="Bạn có chắc chắn muốn cho nhân viên này nghỉ việc?"
-                onConfirm={() =>
-                  handleUpdateStatus(record.id, StaffStatus.RESIGNED)
-                }
-                okText="Có"
-                cancelText="Không"
-              >
-                <Button
-                  type="text"
-                  icon={<PauseOutlined />}
-                  title="Nghỉ việc"
-                />
-              </Popconfirm>
-            </>
-          )}
-          {/* Hoạt động */}
-          {record.status === StaffStatus.INACTIVE && (
-            <>
-              <Popconfirm
-                title="Bạn có chắc chắn muốn kích hoạt lại nhân viên này?"
-                onConfirm={() =>
-                  handleUpdateStatus(record.id, StaffStatus.ACTIVE)
-                }
-                okText="Có"
-                cancelText="Không"
-              >
-                <Button
-                  type="text"
-                  icon={<PlayCircleOutlined />}
-                  title="Hoạt động"
-                />
-              </Popconfirm>
-              <Popconfirm
-                title="Bạn có chắc chắn muốn cho nhân viên này nghỉ việc?"
-                onConfirm={() =>
-                  handleUpdateStatus(record.id, StaffStatus.RESIGNED)
-                }
-                okText="Có"
-                cancelText="Không"
-              >
-                <Button
-                  type="text"
-                  icon={<PauseOutlined />}
-                  title="Nghỉ việc"
-                />
-              </Popconfirm>
-            </>
-          )}
-          {/* Nghỉ việc */}
-          {record.status === StaffStatus.RESIGNED && (
-            <Button
-              type="text"
-              icon={<PauseOutlined />}
-              disabled
-              title="Đã nghỉ việc"
-            />
-          )}
-          {/* Xóa */}
-          <Popconfirm
-            title="Bạn có chắc chắn muốn xóa nhân viên này?"
-            onConfirm={() =>
-              handleUpdateStatus(record.id, StaffStatus.INACTIVE)
-            }
-            okText="Xóa"
-            cancelText="Hủy"
-          >
-            <Button type="text" icon={<DeleteOutlined />} title="Xóa" />
-          </Popconfirm>
-        </Space>
-      ),
-    },
-  ];
-
   return (
-    <div className="staff-page">
-      {/* Bộ lọc */}
-      <Card className="mb-4 shadow-sm border-0 rounded-2xl">
-        <Row gutter={[16, 16]} align="bottom">
-          <Col xs={24} sm={12} md={8} lg={10}>
-            <SearchInput
-              value={filters.search}
-              onChange={(value) => {
-                setFilters({ ...filters, search: value });
-                setPagination((prev) => ({ ...prev, current: 1 }));
-              }}
-              placeholder="Tìm kiếm tên, CCCD, số điện thoại..."
-            />
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={14}>
-            <Space wrap>
-              <AdvancedFilterButton
-                showAdvancedFilters={showAdvancedFilters}
-                onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-              />
-              <ResetButton onClick={handleResetFilters} />
-            </Space>
-          </Col>
-
-          {showAdvancedFilters && (
-            <>
-              <Col xs={24} sm={12} md={8} lg={6}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                  Chức vụ
-                </p>
-                <Select
-                  style={{ width: "100%" }}
-                  className="w-full h-12 rounded-2xl border-slate-100"
-                  placeholder="Chọn chức vụ"
-                  value={filters.position || undefined}
-                  onChange={(val) => setFilters({ ...filters, position: val })}
-                  allowClear
-                >
-                  {Object.entries(StaffPositionLabel).map(([key, value]) => (
-                    <Select.Option key={key} value={key}>
-                      {value}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Col>
-              <Col xs={24} sm={12} md={8} lg={6}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                  Trạng thái
-                </p>
-                <Select
-                  style={{ width: "100%" }}
-                  className="w-full h-12 rounded-2xl border-slate-100"
-                  placeholder="Chọn trạng thái"
-                  value={filters.status || undefined}
-                  onChange={(val) => setFilters({ ...filters, status: val })}
-                  allowClear
-                >
-                  {Object.entries(StaffStatusLabel).map(([key, value]) => (
-                    <Select.Option key={key} value={key}>
-                      {value}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Col>
-              <Col xs={24} sm={12} md={8} lg={6}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                  Ngày bắt đầu làm việc
-                </p>
-                <DatePicker
-                  style={{ width: "100%" }}
-                  className="w-full h-12 rounded-2xl border-slate-100"
-                  placeholder="Chọn ngày bắt đầu"
-                  value={filters.startDate || undefined}
-                  onChange={(val) => setFilters({ ...filters, startDate: val })}
-                  allowClear
-                />
-              </Col>
-              <Col xs={24} sm={12} md={8} lg={6}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                  Ngày kết thúc làm việc
-                </p>
-                <DatePicker
-                  style={{ width: "100%" }}
-                  className="w-full h-12 rounded-2xl border-slate-100"
-                  placeholder="Chọn ngày kết thúc"
-                  value={filters.endDate || undefined}
-                  onChange={(val) => setFilters({ ...filters, endDate: val })}
-                  allowClear
-                />
-              </Col>
-              <Col xs={24} sm={12} md={8} lg={8}>
-                <p className="text-xs font-bold text-slate-600 uppercase mb-2 ml-1">
-                  Thời gian tạo
-                </p>
-                <RangePicker
-                  style={{ width: "100%" }}
-                  className="w-full h-12 rounded-2xl border-slate-100"
-                  placeholder={["Từ ngày", "Đến ngày"]}
-                  value={filters.createdAt}
-                  onChange={(val) => setFilters({ ...filters, createdAt: val })}
-                />
-              </Col>
-            </>
-          )}
-        </Row>
-      </Card>
+    <Flex vertical gap="middle">
+      <StatusSummaryCards
+        title="Tổng số nhân viên"
+        labels={StaffStatusLabel}
+        summary={summary}
+        loading={summaryLoading}
+        selected={filters.status || undefined}
+        onSelect={(status) => handleFiltersChange({ status: status ?? "" })}
+      />
+      <StaffFilter
+        filters={filters}
+        onChange={handleFiltersChange}
+        onReset={handleResetFilters}
+      />
 
       {/* Bảng dữ liệu */}
       <Card
         title={
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "right",
-            }}
-          >
-            <Title
-              level={4}
-              style={{
-                margin: 0,
-                fontFamily: "sans-serif",
-                fontStyle: "italic",
-              }}
-            >
-              Danh sách nhân viên
-            </Title>
-
-            {/* Xuất file excel */}
-            <Space>
+          <div className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <Title level={4} className="!m-0">Danh sách nhân viên</Title>
+            <Space wrap>
+              <Segmented<"table" | "grid">
+                aria-label="Kiểu hiển thị danh sách nhân viên"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: "table", icon: <TableOutlined />, label: <span className="sr-only">Bảng</span> },
+                  { value: "grid", icon: <AppstoreOutlined />, label: <span className="sr-only">Lưới</span> },
+                ]}
+              />
               <Button
                 type="primary"
                 icon={<DownloadOutlined />}
@@ -580,7 +262,7 @@ export const StaffPage: React.FC = () => {
                 type="primary"
                 icon={<PlusOutlined />}
                 onClick={() => {
-                  createModalRef.current?.handleOpen();
+                  setCreateOpen(true);
                 }}
               >
                 Thêm nhân viên
@@ -589,14 +271,26 @@ export const StaffPage: React.FC = () => {
           </div>
         }
       >
-        <Table
-          columns={columns}
-          dataSource={staffs}
-          rowKey="id"
-          loading={isLoading}
-          pagination={false}
-          scroll={{ x: "max-content" }}
-        />
+        {view === "table" ? (
+          <StaffTable
+            staffs={staffs}
+            loading={isLoading}
+            currentPage={pagination.current}
+            pageSize={pagination.pageSize}
+            total={total}
+            onView={setDetailStaff}
+            onEdit={setEditStaff}
+            onUpdateStatus={handleUpdateStatus}
+          />
+        ) : (
+          <StaffGrid
+            staffs={staffs}
+            loading={isLoading}
+            onView={setDetailStaff}
+            onEdit={setEditStaff}
+            onUpdateStatus={handleUpdateStatus}
+          />
+        )}
         <Pagination
           currentPage={pagination.current}
           pageSize={pagination.pageSize}
@@ -611,9 +305,24 @@ export const StaffPage: React.FC = () => {
         />
       </Card>
 
-      <StaffCreateModal ref={createModalRef} onSuccess={handleRefresh} />
-      <StaffDetailModal modalRef={detailModalRef} />
-      <StaffEditModal ref={editModalRef} onSuccess={handleRefresh} />
-    </div>
+      {createOpen && (
+        <StaffCreateModal onCancel={() => setCreateOpen(false)} onSuccess={handleRefresh} />
+      )}
+      {editStaff && (
+        <StaffEditModal
+          key={editStaff.id}
+          staff={editStaff}
+          onCancel={() => setEditStaff(null)}
+          onSuccess={handleRefresh}
+        />
+      )}
+      {detailStaff && (
+        <StaffDetailModal
+          key={detailStaff.id}
+          staff={detailStaff}
+          onCancel={() => setDetailStaff(null)}
+        />
+      )}
+    </Flex>
   );
 };

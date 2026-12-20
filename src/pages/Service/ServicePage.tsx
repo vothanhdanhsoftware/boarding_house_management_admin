@@ -1,420 +1,285 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Table,
-  Button,
-  Space,
-  Card,
-  Input,
-  Tag,
-  message,
-  Popconfirm,
-  Typography,
-  Row,
-  Col,
-  Select,
-} from "antd";
-import {
-  SearchOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  ReloadOutlined,
-  EyeOutlined,
-  FilterOutlined,
-  PauseOutlined,
-  PlusOutlined,
-  PlayCircleOutlined,
-} from "@ant-design/icons";
+import React, { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AppstoreOutlined, PlusOutlined, TableOutlined } from "@ant-design/icons";
+import { Button, Card, message, Segmented, Space, Typography } from "antd";
+import { Pagination } from "../../components/Pagination/Pagination";
 import { serviceApi } from "../../api/service.api";
-import { ServiceType, ServiceUnit } from "../../types/service";
-import type { Service } from "../../types/service";
-import type { ColumnsType } from "antd/es/table";
+import type {
+  CreateServiceRequest,
+  Service,
+  ServiceSummary as ServiceSummaryData,
+} from "../../types/service";
 import { useDebounce } from "../../hooks/useDebounce";
-import { ServiceModal, type ServiceModalRef } from "./ServiceModal";
+import { handleRequestError } from "../../utils/handleRequestError";
 import {
   ServiceDetailModal,
-  type ServiceDetailModalRef,
-} from "./ServiceModalDetail";
-import { Pagination } from "../../components/Pagination/Pagination";
+  ServiceFilter,
+  type ServiceFilters,
+  ServiceGrid,
+  ServiceModal,
+  ServiceSummary,
+  ServiceTable,
+} from "./components";
 
 const { Title } = Typography;
 
 export const ServicePage: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const modalRef = useRef<ServiceModalRef>(null);
-  const detailModalRef = useRef<ServiceDetailModalRef>(null);
-  const [data, setData] = useState<Service[]>([]);
-  const [filters, setFilters] = useState({
+  const [view, setView] = useState<"table" | "grid">("table");
+  const queryClient = useQueryClient();
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"create" | "edit">("create");
+  const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailService, setDetailService] = useState<Service | null>(null);
+
+  const [filters, setFilters] = useState<ServiceFilters>({
     search: "",
-    type: undefined as ServiceType | undefined,
-    unit: undefined as ServiceUnit | undefined,
+    type: undefined,
+    unit: undefined,
+    isActive: undefined,
   });
-  const debouncedSearch = useDebounce(filters.search, 500);
+
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 10,
-    total: 0,
   });
 
-  const fetchServices = async ({
-    page,
-    limit,
-    filters,
-  }: {
-    page: number;
-    limit: number;
-    filters: {
-      search: string;
-      type: ServiceType | undefined;
-      unit: ServiceUnit | undefined;
-    };
-  }) => {
-    setLoading(true);
-    try {
-      const res = await serviceApi.getServices({ page, limit, ...filters });
-      setData(res.data);
-      setPagination((prev) => ({
-        ...prev,
-        current: res.page,
-        total: res.total,
-        pageSize: res.limit,
-      }));
-    } catch (error) {
-      console.error(error);
-      message.error("Không thể tải danh sách dịch vụ");
-    } finally {
-      setLoading(false);
-    }
+  const debouncedSearch = useDebounce(filters.search, 500);
+
+  const { data: serviceResponse, isLoading } = useQuery({
+    queryKey: [
+      "services",
+      pagination.current,
+      pagination.pageSize,
+      debouncedSearch,
+      filters.type,
+      filters.unit,
+      filters.isActive,
+    ],
+    queryFn: () =>
+      serviceApi.getServices({
+        page: pagination.current,
+        limit: pagination.pageSize,
+        search: debouncedSearch || undefined,
+        type: filters.type,
+        unit: filters.unit,
+        isActive: filters.isActive,
+      }),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const { data: summaryData, isLoading: summaryLoading } =
+    useQuery<ServiceSummaryData>({
+      queryKey: ["service-summary"],
+      queryFn: () => serviceApi.getServiceSummary(),
+      staleTime: 1000 * 60 * 5,
+    });
+
+  const services = serviceResponse?.data || [];
+  const total = serviceResponse?.total || 0;
+
+  const handleRefresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["services"] }),
+      queryClient.invalidateQueries({ queryKey: ["service-summary"] }),
+    ]);
   };
 
-  useEffect(() => {
-    fetchServices({
-      page: pagination.current,
-      limit: pagination.pageSize,
-      filters,
-    });
-  }, [debouncedSearch, filters.type, filters.unit]);
+  const handleFiltersChange = (newFilters: Partial<ServiceFilters>) => {
+    setFilters((prev) => ({ ...prev, ...newFilters }));
+    setPagination((prev) => ({ ...prev, current: 1 }));
+  };
 
-  // Lọc data
-  const filteredData = useMemo(() => {
-    return data.filter((item) => {
-      const matchSearch =
-        !debouncedSearch || item.name.includes(debouncedSearch);
-      const matchType = !filters.type || item.type === filters.type;
-      const matchUnit = !filters.unit || item.unit === filters.unit;
-      return matchSearch && matchType && matchUnit;
-    });
-  }, [data, debouncedSearch, filters]);
-
-  // Reset filters
   const handleResetFilters = () => {
     setFilters({
       search: "",
       type: undefined,
       unit: undefined,
+      isActive: undefined,
     });
-    fetchServices({
-      page: pagination.current,
-      limit: pagination.pageSize,
-      filters: { search: "", type: undefined, unit: undefined },
-    });
+    setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
-  // Handle update status
-  const handleUpdateStatus = async (id: number) => {
+  const handleCreateService = () => {
+    setMode("create");
+    setSelectedService(null);
+    setOpen(true);
+  };
+
+  const handleEditService = async (service: Service) => {
     try {
-      setLoading(true);
+      const res = await serviceApi.getServiceById(service.id);
+      setSelectedService(res);
+      setMode("edit");
+      setOpen(true);
+    } catch (error) {
+      console.error(error);
+      message.error("Không thể tải thông tin dịch vụ");
+    }
+  };
+
+  const handleViewService = async (service: Service) => {
+    try {
+      const res = await serviceApi.getServiceById(service.id);
+      setDetailService(res);
+      setDetailOpen(true);
+    } catch (error) {
+      console.error(error);
+      message.error("Không thể tải chi tiết dịch vụ");
+    }
+  };
+
+  const handleToggleStatus = async (id: number) => {
+    try {
       await serviceApi.updateServiceStatus(id);
       message.success("Cập nhật trạng thái thành công");
-      fetchServices({
-        page: pagination.current,
-        limit: pagination.pageSize,
-        filters,
-      });
+      await handleRefresh();
     } catch (error) {
       console.error(error);
-      message.error(error.message);
-    } finally {
-      setLoading(false);
+      handleRequestError(error);
     }
   };
 
-  // Handle delete
-  const handleDelete = async (id: number) => {
+  const handleDeleteService = async (id: number) => {
     try {
-      setLoading(true);
       await serviceApi.deleteService(id);
       message.success("Xóa dịch vụ thành công");
-      fetchServices({
-        page: pagination.current,
-        limit: pagination.pageSize,
-        filters,
-      });
+      await handleRefresh();
     } catch (error) {
       console.error(error);
-      message.error(error.message);
-    } finally {
-      setLoading(false);
+      handleRequestError(error);
     }
   };
 
-  const columns: ColumnsType<Service> = [
-    {
-      title: "STT",
-      dataIndex: "stt",
-      key: "stt",
-      render: (text, record, index) => <strong>{`#${index + 1}`}</strong>,
-    },
-    {
-      title: "Tên dịch vụ",
-      dataIndex: "name",
-      key: "name",
-      render: (text) => <strong>{text}</strong>,
-    },
-    {
-      title: "Loại dịch vụ",
-      dataIndex: "type",
-      key: "type",
-      render: (type: ServiceType) => {
-        let color = "blue";
-        if (type === ServiceType.ELECTRICITY) color = "orange";
-        if (type === ServiceType.WATER) color = "cyan";
-        return <Tag color={color}>{type}</Tag>;
-      },
-    },
-    {
-      title: "Đơn giá",
-      dataIndex: "unitPrice",
-      key: "unitPrice",
-      render: (price: number) =>
-        new Intl.NumberFormat("vi-VN", {
-          style: "currency",
-          currency: "VND",
-        }).format(price),
-    },
-    {
-      title: "Đơn vị",
-      dataIndex: "unit",
-      key: "unit",
-      render: (unit: ServiceUnit) => <Tag>{unit}</Tag>,
-    },
-    {
-      title: "Trạng thái",
-      dataIndex: "isActive",
-      key: "isActive",
-      render: (isActive: boolean) => (
-        <Tag color={isActive ? "success" : "error"}>
-          {isActive ? "Đang hoạt động" : "Ngừng hoạt động"}
-        </Tag>
-      ),
-    },
-    {
-      title: "Mô tả",
-      dataIndex: "description",
-      key: "description",
-      ellipsis: true,
-    },
-    {
-      title: "Ngày tạo",
-      dataIndex: "createdAt",
-      key: "createdAt",
-      render: (date: string) => new Date(date).toLocaleDateString("vi-VN"),
-    },
-    {
-      title: "Ngày cập nhật",
-      dataIndex: "updatedAt",
-      key: "updatedAt",
-      render: (date: string) => new Date(date).toLocaleDateString("vi-VN"),
-    },
-    {
-      title: "Thao tác",
-      key: "action",
-      render: (_, record: Service) => (
-        <Space size="small">
-          <Button
-            type="text"
-            icon={<EyeOutlined />}
-            title="Xem chi tiết"
-            onClick={() => detailModalRef.current?.handleView(record)}
-          />
-          {record.isActive && (
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              title="Chỉnh sửa"
-              onClick={() => modalRef.current?.handleUpdate(record)}
-            />
-          )}
-          {!record.isActive && (
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              title="Chỉnh sửa"
-              disabled
-            />
-          )}
+  const handleClose = () => {
+    setOpen(false);
+    setSelectedService(null);
+  };
 
-          {record.isActive && (
-            <Button
-              type="text"
-              icon={<PauseOutlined />}
-              title="Ngừng hoạt động"
-              onClick={() => {
-                handleUpdateStatus(record.id);
-              }}
-            />
-          )}
-          {!record.isActive && (
-            <Button
-              type="text"
-              icon={<PlayCircleOutlined />}
-              title="Hoạt động"
-              onClick={() => {
-                handleUpdateStatus(record.id);
-              }}
-            />
-          )}
-          <Popconfirm
-            title="Xóa dịch vụ"
-            description="Bạn có chắc chắn muốn xóa dịch vụ này không?"
-            onConfirm={() => {
-              handleDelete(record.id);
-            }}
-            okText="Xóa"
-            cancelText="Hủy"
-            okButtonProps={{ danger: true }}
-          >
-            <Button type="text" danger icon={<DeleteOutlined />} title="Xóa" />
-          </Popconfirm>
-        </Space>
-      ),
-    },
-  ];
+  const handleSubmit = async (values: CreateServiceRequest) => {
+    setModalLoading(true);
+    try {
+      if (mode === "create") {
+        await serviceApi.createService(values);
+        message.success("Thêm dịch vụ thành công");
+        setPagination((prev) => ({ ...prev, current: 1 }));
+        await handleRefresh();
+        handleClose();
+      } else if (mode === "edit" && selectedService) {
+        await serviceApi.updateService(selectedService.id, values);
+        message.success("Cập nhật dịch vụ thành công");
+        await handleRefresh();
+        handleClose();
+      }
+    } catch (error) {
+      console.error(error);
+      handleRequestError(error);
+    } finally {
+      setModalLoading(false);
+    }
+  };
 
   return (
     <div className="service-page">
-      {/* Bộ lọc */}
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16} align="middle">
-          <Col xs={24} sm={12} md={8} lg={6}>
-            <Input
-              placeholder="Tìm kiếm tên dịch vụ"
-              value={filters.search}
-              onChange={(e) =>
-                setFilters({ ...filters, search: e.target.value })
-              }
-              prefix={<SearchOutlined />}
-              allowClear
-            />
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={6}>
-            <Select
-              placeholder="Chọn loại dịch vụ"
-              style={{ width: "100%" }}
-              options={Object.values(ServiceType).map((type) => ({
-                value: type,
-                label: type,
-              }))}
-              value={filters.type}
-              onChange={(value) => setFilters({ ...filters, type: value })}
-              allowClear
-            />
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={6}>
-            <Select
-              placeholder="Chọn đơn vị tính"
-              style={{ width: "100%" }}
-              options={Object.values(ServiceUnit).map((unit) => ({
-                value: unit,
-                label: unit,
-              }))}
-              value={filters.unit}
-              onChange={(value) => setFilters({ ...filters, unit: value })}
-              allowClear
-            />
-          </Col>
-          <Col xs={24} sm={12} md={8} lg={6}>
-            <Space>
-              <Button
-                icon={<FilterOutlined />}
-                type="primary"
-                onClick={() => {}}
-              >
-                Lọc ({filteredData.length})
-              </Button>
-              <Button icon={<ReloadOutlined />} onClick={handleResetFilters}>
-                Reset
-              </Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <ServiceSummary
+        summary={summaryData}
+        loading={summaryLoading}
+        selectedIsActive={filters.isActive}
+        onSelectIsActive={(isActive) => handleFiltersChange({ isActive })}
+      />
 
-      {/* Bảng dữ liệu */}
+      <ServiceFilter
+        filters={filters}
+        onFiltersChange={handleFiltersChange}
+        showAdvancedFilters={showAdvancedFilters}
+        onToggleAdvancedFilters={() =>
+          setShowAdvancedFilters(!showAdvancedFilters)
+        }
+        onResetFilters={handleResetFilters}
+      />
+
       <Card
         title={
           <div
             style={{
               display: "flex",
+              flexWrap: "wrap",
+              gap: 8,
+              paddingBlock: 8,
               justifyContent: "space-between",
               alignItems: "center",
             }}
           >
-            <Title
-              level={4}
-              style={{
-                margin: 0,
-                fontFamily: "sans-serif",
-                fontStyle: "italic",
-              }}
-            >
+            <Title level={4} style={{ margin: 0 }}>
               Quản lý dịch vụ
             </Title>
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                modalRef.current?.handleCreate();
-              }}
-            >
-              Thêm dịch vụ
-            </Button>
+            <Space wrap>
+              <Segmented<"table" | "grid">
+                aria-label="Kiểu hiển thị danh sách dịch vụ"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: "table", icon: <TableOutlined />, label: <span className="sr-only">Bảng</span> },
+                  { value: "grid", icon: <AppstoreOutlined />, label: <span className="sr-only">Lưới</span> },
+                ]}
+              />
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={handleCreateService}
+              >
+                Thêm dịch vụ
+              </Button>
+            </Space>
           </div>
         }
       >
-        <Table
-          columns={columns}
-          dataSource={filteredData}
-          rowKey="id"
-          loading={loading}
-          pagination={false}
-          scroll={{ x: "max-content" }}
-        />
+        {view === "table" ? (
+          <ServiceTable
+            services={services}
+            loading={isLoading}
+            currentPage={pagination.current}
+            pageSize={pagination.pageSize}
+            total={total}
+            onView={handleViewService}
+            onEdit={handleEditService}
+            onDelete={handleDeleteService}
+            onToggleStatus={handleToggleStatus}
+          />
+        ) : (
+          <ServiceGrid
+            services={services}
+            loading={isLoading}
+            onView={handleViewService}
+            onEdit={handleEditService}
+            onDelete={handleDeleteService}
+            onToggleStatus={handleToggleStatus}
+          />
+        )}
         <Pagination
           currentPage={pagination.current}
           pageSize={pagination.pageSize}
-          total={pagination.total}
-          onChange={({ page, limit }) => {
-            setPagination((prev) => ({
-              ...prev,
-              current: page,
-              pageSize: limit,
-            }));
-            fetchServices({ page, limit, filters });
-          }}
+          total={total}
+          onChange={({ page, limit }) => setPagination({ current: page, pageSize: limit })}
         />
       </Card>
 
       <ServiceModal
-        ref={modalRef}
-        onSubmitOk={() =>
-          fetchServices({
-            page: pagination.current,
-            limit: pagination.pageSize,
-            filters,
-          })
-        }
+        mode={mode}
+        open={open}
+        onCancel={handleClose}
+        onSubmit={handleSubmit}
+        initialData={selectedService}
+        loading={modalLoading}
       />
-      <ServiceDetailModal modalRef={detailModalRef} />
+
+      <ServiceDetailModal
+        open={detailOpen}
+        onCancel={() => setDetailOpen(false)}
+        service={detailService}
+      />
     </div>
   );
 };

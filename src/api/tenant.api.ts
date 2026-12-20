@@ -1,3 +1,5 @@
+import type { StatusSummary } from "../types/statusSummary";
+import type { TenantStatus } from "../types/tenant";
 import { request } from "../utils/request";
 import type {
   CreateTenantRequest,
@@ -8,6 +10,9 @@ import type {
 import type { PaginatedResponse } from "../types/pagination";
 
 export const tenantApi = {
+  getSummary: (): Promise<StatusSummary<TenantStatus>> =>
+    request.get("/tenant/summary"),
+
   getTenants: (
     params?: GetTenantParams
   ): Promise<PaginatedResponse<Tenant>> =>

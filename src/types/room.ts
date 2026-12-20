@@ -74,3 +74,12 @@ export type RoomFormValues = {
     status: RoomStatus;
     description?: string;
 }
+
+export interface RoomSummary {
+    total: number;
+    available: number;
+    occupied: number;
+    maintenance: number;
+    inactive: number;
+    occupancyRate: number;
+}

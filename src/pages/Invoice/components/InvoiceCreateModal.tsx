@@ -120,7 +120,7 @@ export function InvoiceCreateModal({ period: initialPeriod, onClose, onCreated }
 
   return (
     <Modal
-      title={<span className="text-lg font-bold text-[#0f2240]">Lập hóa đơn mới</span>}
+      title={<span className="text-base font-semibold">Lập hóa đơn điện nước mới</span>}
       open
       width={800}
       onCancel={onClose}
@@ -185,18 +185,18 @@ export function InvoiceCreateModal({ period: initialPeriod, onClose, onCreated }
             </div>}
             <h3 className="mb-2 font-semibold text-slate-700">Chi tiết tiền phòng và dịch vụ</h3>
             <Table<PreviewLine>
-              rowKey="key" size="small" pagination={false} dataSource={lines}
+              rowKey="key" size="small" bordered pagination={false} dataSource={lines}
               scroll={{ x: 530 }}
               columns={[
                 { title: "Khoản thu", dataIndex: "name", render: (name: string, line) => <><strong>{name}</strong>{line.previous !== null && <div className="text-xs text-slate-500">{formatQuantity(line.previous)} → {line.current === null ? "—" : formatQuantity(line.current)}</div>}</> },
                 { title: "Đơn giá", dataIndex: "unitPrice", align: "right", render: (value: number) => formatMoney(value) },
                 { title: "SL", dataIndex: "quantity", align: "right", render: (value: number | null, line) => value === null ? "—" : `${formatQuantity(value)} ${line.unit}` },
-                { title: "Thành tiền", dataIndex: "amount", align: "right", render: (value: number | null) => value === null ? "—" : formatMoney(value) },
+                { title: "Thành tiền", dataIndex: "amount", align: "right", render: (value: number | null) => value === null ? "—" : <strong>{formatMoney(value)}</strong> },
               ]}
             />
-            <div className="mt-3 flex items-center justify-between rounded-xl bg-[#0f2240] px-4 py-3 text-white">
-              <span className="font-medium">Tổng tiền dự kiến</span>
-              <strong className="text-xl tabular-nums">{complete ? formatMoney(total) : "—"}</strong>
+            <div className="mt-3 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3">
+              <span className="font-semibold text-slate-700">Tổng tiền dự kiến</span>
+              <strong className="text-xl text-blue-600 tabular-nums">{complete ? formatMoney(total) : "—"}</strong>
             </div>
           </>
         )}

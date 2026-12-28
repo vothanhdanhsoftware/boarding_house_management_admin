@@ -229,7 +229,7 @@ export const RoomServiceStep: React.FC<Props> = ({
               const isSelected = selectedRoom?.id === room.id;
 
               return (
-                <Col xs={24} sm={12} lg={8} key={room.id}>
+                <Col xs={24} sm={12} lg={8} xl={6} key={room.id}>
                   <Card
                     size="small"
                     hoverable
@@ -442,7 +442,7 @@ export const RoomServiceStep: React.FC<Props> = ({
                           SERVICE_TYPE_META[ServiceType.OTHER];
 
                         return (
-                          <Col xs={24} sm={12} lg={8} key={service.id}>
+                          <Col xs={24} sm={12} lg={8} xl={6} key={service.id}>
                             <div
                               onClick={() => onServiceToggle(service.id)}
                               className="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors"

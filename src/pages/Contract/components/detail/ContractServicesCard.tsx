@@ -1,9 +1,11 @@
 import React from "react";
-import { Card, Table, Tag, Typography, Empty } from "antd";
+import { Empty, Table, Tag, Typography } from "antd";
+import type { ColumnsType } from "antd/es/table";
 import { FileTextOutlined } from "@ant-design/icons";
-import { Avatar } from "antd";
+import type { Contract, ContractService } from "../../../../types/contract";
+import type { ServiceUnit } from "../../../../types/service";
 import { formatCurrency } from "../../../../utils/helper";
-import type { Contract } from "../../../../types/contract";
+import { SERVICE_UNIT_CONFIG } from "../../../Service/constants";
 
 const { Text } = Typography;
 
@@ -11,68 +13,87 @@ interface ContractServicesCardProps {
   contract: Contract;
 }
 
-const serviceColumns = [
+const formatServiceUnit = (unit: string) =>
+  SERVICE_UNIT_CONFIG[unit as ServiceUnit]?.label || unit;
+
+const serviceColumns: ColumnsType<ContractService> = [
   {
     title: "Tên dịch vụ",
     dataIndex: "serviceName",
     key: "serviceName",
-    render: (text: string) => <Text strong className="text-[#0f2240]">{text}</Text>,
+    width: "35%",
+    render: (text: string) => <Text strong>{text}</Text>,
   },
   {
-    title: "Đơn giá",
-    dataIndex: "unitPrice",
-    key: "unitPrice",
-    align: "right" as const,
-    render: (val: number) => (
-      <Text className="font-semibold text-orange-600">{formatCurrency(val)}</Text>
+    title: "Đơn vị tính",
+    dataIndex: "unit",
+    key: "unit",
+    width: "20%",
+    align: "center",
+    render: (unit: string) => (
+      <Tag color="blue" className="!m-0">
+        {formatServiceUnit(unit)}
+      </Tag>
     ),
   },
   {
-    title: "Đơn vị",
-    dataIndex: "unit",
-    key: "unit",
-    render: (unit: string) => <Tag color="blue" className="rounded-full">{unit}</Tag>,
+    title: "Đơn giá áp dụng",
+    dataIndex: "unitPrice",
+    key: "unitPrice",
+    width: "25%",
+    align: "right",
+    render: (val: number, record) => (
+      <Text strong className="text-emerald-600 tabular-nums">
+        {formatCurrency(val)} / {formatServiceUnit(record.unit).toLowerCase()}
+      </Text>
+    ),
   },
   {
     title: "Trạng thái",
     dataIndex: "isActive",
     key: "isActive",
+    width: "20%",
+    align: "center",
     render: (isActive: boolean) => (
-      <Tag color={isActive ? "success" : "default"} className="rounded-full">
-        {isActive ? "Đang hoạt động" : "Tạm ngưng"}
+      <Tag color={isActive ? "success" : "default"} className="!m-0">
+        {isActive ? "Đang áp dụng" : "Tạm ngưng"}
       </Tag>
     ),
   },
 ];
 
-export const ContractServicesCard: React.FC<ContractServicesCardProps> = ({ contract }) => {
+export const ContractServicesCard: React.FC<ContractServicesCardProps> = ({
+  contract,
+}) => {
+  const services = contract.contractServices ?? [];
+
   return (
-    <Card
-      bordered={false}
-      className="rounded-3xl shadow-sm border border-gray-50 p-2"
-      title={
-        <div className="flex items-center gap-2.5">
-          <Avatar size="large" icon={<FileTextOutlined />} className="bg-indigo-50 text-indigo-500" />
-          <div>
-            <span className="font-extrabold text-[#0f2240] text-base">Dịch vụ đã đăng ký</span>
-            <span className="text-xs text-gray-400 font-medium block">Các dịch vụ tiện ích kèm theo</span>
-          </div>
-        </div>
-      }
-    >
-      {contract.contractServices && contract.contractServices.length === 0 ? (
-        <Empty description="Chưa có dịch vụ nào được đăng ký" className="py-8" />
+    <div className="flex flex-col gap-5">
+      {services.length === 0 ? (
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description="Chưa có dịch vụ nào được đăng ký"
+        />
       ) : (
         <Table
           columns={serviceColumns}
-          dataSource={contract.contractServices}
+          dataSource={services}
           rowKey="id"
           pagination={false}
           size="small"
-          className="modern-table border border-gray-100 rounded-xl overflow-hidden"
+          scroll={{ x: "max-content" }}
         />
       )}
-    </Card>
+
+      <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4">
+        <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-400">
+          <FileTextOutlined />
+          <span>Ghi chú hợp đồng</span>
+        </div>
+        <div className="whitespace-pre-wrap text-sm text-slate-700">
+          {contract.note || "Không có ghi chú đính kèm cho hợp đồng này."}
+        </div>
+      </div>
+    </div>
   );
 };
-

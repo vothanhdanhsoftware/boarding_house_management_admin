@@ -77,19 +77,13 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({
       title: "Nội dung",
       dataIndex: "message",
       key: "message",
-      // render: (message) => <Text italic>{message}</Text>,
-      render: (message) => (
-        <div
-          style={{
-            maxWidth: 280,
-            overflow: "hidden",
-            whiteSpace: "nowrap",
-            textOverflow: "ellipsis",
-          }}
-          title={message}
-        >
-          <Text italic>{message}</Text>
-        </div>
+      ellipsis: {
+        showTitle: false,
+      },
+      render: (message: string) => (
+        <Tooltip placement="topLeft" title={message}>
+          <Text>{message}</Text>
+        </Tooltip>
       ),
     },
     {

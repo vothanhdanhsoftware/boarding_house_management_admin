@@ -1,7 +1,7 @@
 import React from "react";
-import { Card, Table, Button, Typography, Tag, Empty } from "antd";
-import { TeamOutlined, PlusOutlined } from "@ant-design/icons";
-import { Avatar } from "antd";
+import { Button, Flex, Table, Tag, Typography } from "antd";
+import type { ColumnsType } from "antd/es/table";
+import { PlusOutlined, TeamOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { CoTenant } from "../../../../types/contract";
 
@@ -12,7 +12,7 @@ interface RoommatesCardProps {
   onAdd: () => void;
 }
 
-const roommateColumns = [
+const roommateColumns: ColumnsType<CoTenant> = [
   {
     title: "Họ và tên",
     dataIndex: "fullName",
@@ -23,62 +23,96 @@ const roommateColumns = [
     title: "Số điện thoại",
     dataIndex: "phone",
     key: "phone",
-    render: (phone: string) => phone || <Text type="secondary">-</Text>,
+    render: (phone?: string) =>
+      phone ? <Text copyable>{phone}</Text> : <Text type="secondary">—</Text>,
   },
   {
     title: "Số CCCD",
     dataIndex: "idNumber",
     key: "idNumber",
-    render: (id: string) => id ? <Text copyable>{id}</Text> : <Text type="secondary">-</Text>,
+    render: (id?: string) =>
+      id ? <Text copyable>{id}</Text> : <Text type="secondary">—</Text>,
   },
   {
     title: "Ngày sinh",
     dataIndex: "dateOfBirth",
     key: "dateOfBirth",
-    render: (dob: string) => dob ? dayjs(dob).format("DD/MM/YYYY") : "-",
+    render: (dob?: string) =>
+      dob ? dayjs(dob).format("DD/MM/YYYY") : <Text type="secondary">—</Text>,
   },
   {
     title: "Giới tính",
     dataIndex: "gender",
     key: "gender",
-    render: (gender: string) => {
-      if (["MALE", "Nam", "nam"].includes(gender)) return <Tag color="blue">Nam</Tag>;
-      if (["FEMALE", "Nữ", "nữ"].includes(gender)) return <Tag color="pink">Nữ</Tag>;
-      return gender ? <Tag>{gender}</Tag> : <Text type="secondary">-</Text>;
+    align: "center",
+    render: (gender?: string) => {
+      if (gender && ["MALE", "Nam", "nam"].includes(gender)) {
+        return (
+          <Tag color="blue" className="!m-0">
+            Nam
+          </Tag>
+        );
+      }
+      if (gender && ["FEMALE", "Nữ", "nữ"].includes(gender)) {
+        return (
+          <Tag color="magenta" className="!m-0">
+            Nữ
+          </Tag>
+        );
+      }
+      return gender ? (
+        <Tag className="!m-0">{gender}</Tag>
+      ) : (
+        <Text type="secondary">—</Text>
+      );
     },
+  },
+  {
+    title: "Ghi chú",
+    dataIndex: "note",
+    key: "note",
+    render: (note?: string) => note || <Text type="secondary">—</Text>,
   },
 ];
 
-export const RoommatesCard: React.FC<RoommatesCardProps> = ({ coTenants, onAdd }) => {
+export const RoommatesCard: React.FC<RoommatesCardProps> = ({
+  coTenants,
+  onAdd,
+}) => {
   return (
-    <Card
-      bordered={false}
-      className="rounded-3xl shadow-sm border border-gray-50 p-2"
-      title={
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Avatar size="large" icon={<TeamOutlined />} className="bg-indigo-50 text-indigo-500" />
-            <div>
-              <span className="font-extrabold text-[#0f2240] text-base">Thành viên ở ghép</span>
-              <span className="text-xs text-gray-400 font-medium block">Danh sách người ở cùng phòng</span>
-            </div>
-          </div>
-          <Button
-            type="dashed"
-            icon={<PlusOutlined />}
-            onClick={onAdd}
-            className="rounded-lg hover:border-indigo-400 hover:text-indigo-600"
-          >
-            Thêm người
-          </Button>
-        </div>
-      }
-    >
+    <div>
+      <Flex
+        align="center"
+        justify="space-between"
+        wrap
+        gap={10}
+        className="mb-3"
+      >
+        <Flex align="center" gap={8}>
+          <TeamOutlined className="text-blue-600" />
+          <span className="text-sm font-semibold text-slate-800">
+            Thành viên ở ghép
+          </span>
+          <Tag color="blue" className="!m-0">
+            {coTenants.length} người
+          </Tag>
+        </Flex>
+
+        <Button
+          type="primary"
+          ghost
+          size="small"
+          icon={<PlusOutlined />}
+          onClick={onAdd}
+        >
+          Thêm thành viên
+        </Button>
+      </Flex>
+
       {coTenants.length === 0 ? (
-        <Empty 
-          description="Chưa có thành viên ở ghép nào" 
-          className="py-8"
-        />
+        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-4 text-center text-sm text-slate-400">
+          Chưa có thành viên ở ghép nào trong hợp đồng này.
+        </div>
       ) : (
         <Table
           columns={roommateColumns}
@@ -86,10 +120,9 @@ export const RoommatesCard: React.FC<RoommatesCardProps> = ({ coTenants, onAdd }
           rowKey="id"
           pagination={false}
           size="small"
-          className="modern-table border border-gray-100 rounded-xl overflow-hidden"
+          scroll={{ x: "max-content" }}
         />
       )}
-    </Card>
+    </div>
   );
 };
-

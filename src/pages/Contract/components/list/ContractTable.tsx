@@ -35,14 +35,14 @@ export const ContractTable = ({
         title: "Mã hợp đồng",
         dataIndex: "contractNumber",
         key: "contractNumber",
-        width: 210,
+        width: 250,
         fixed: fixedColumns ? "left" : false,
         render: (text: string) => (
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-500 shadow-sm">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-500 shadow-sm">
               <FileTextOutlined />
             </div>
-            <Text strong copyable className="font-mono text-indigo-700">
+            <Text strong copyable className="whitespace-nowrap font-mono text-indigo-700">
               {text}
             </Text>
           </div>
@@ -129,7 +129,7 @@ export const ContractTable = ({
       dataSource={contracts}
       loading={loading}
       pagination={false}
-      scroll={{ x: 1200 }}
+      scroll={{ x: "max-content" }}
     />
   );
 };

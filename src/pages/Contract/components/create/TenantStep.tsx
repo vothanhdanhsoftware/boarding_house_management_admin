@@ -7,6 +7,7 @@ import {
   Empty,
   Flex,
   Form,
+  Grid,
   Select,
   Space,
   Tag,
@@ -57,6 +58,7 @@ export const TenantStep: React.FC<TenantsStepProps> = ({
   isFirstStep = false,
 }) => {
   const { token } = theme.useToken();
+  const screens = Grid.useBreakpoint();
 
   const tenantOptions = tenants.map((t) => ({
     value: t.id,
@@ -127,9 +129,13 @@ export const TenantStep: React.FC<TenantsStepProps> = ({
       >
         {selectedTenant ? (
           <Descriptions
-            column={{ xs: 1, sm: 2 }}
+            column={screens.md ? 2 : 1}
             bordered
             size="small"
+            className="balanced-descriptions"
+            styles={{
+              label: { width: 170, whiteSpace: "nowrap" },
+            }}
             items={[
               {
                 key: "fullName",
@@ -198,7 +204,7 @@ export const TenantStep: React.FC<TenantsStepProps> = ({
                     <EnvironmentOutlined /> Địa chỉ thường trú
                   </Space>
                 ),
-                span: 2,
+                span: "filled",
                 children: selectedTenant.address || "Chưa cập nhật",
               },
             ]}

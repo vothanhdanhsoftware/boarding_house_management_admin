@@ -105,7 +105,7 @@ export const ContractSummary: React.FC<ContractSummaryProps> = ({
       items={items}
       loading={loading}
       clickable={Boolean(onSelectStatus)}
-      minCardWidth={360}
+      minCardWidth={180}
     />
   );
 };

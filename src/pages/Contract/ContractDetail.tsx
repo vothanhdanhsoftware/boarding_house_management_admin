@@ -2,18 +2,19 @@ import React, { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Button,
-  Typography,
-  Form,
-  Spin,
-  message,
+  Card,
   Empty,
-  Tabs,
+  Flex,
+  Form,
+  Space,
+  Spin,
+  Typography,
+  message,
 } from "antd";
 import {
   ArrowLeftOutlined,
-  PrinterOutlined,
   CheckCircleOutlined,
-  FileTextOutlined,
+  PrinterOutlined,
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -21,12 +22,14 @@ import { contractApi } from "../../api/contract.api";
 import { base64ToFile } from "../../utils/helper";
 import { formatDateTime } from "../../utils/dataFormat";
 import { uploadApi } from "../../api/upload.api";
-import { ContractStatus, type Contract, type CreateCoTenantDto } from "../../types/contract";
-import dayjs from "dayjs";
+import {
+  ContractStatus,
+  type Contract,
+  type CreateCoTenantDto,
+} from "../../types/contract";
 import { handleRequestError } from "../../utils/handleRequestError";
 import {
   AddCoTenantModal,
-  ContractPaperView,
   OverviewTab,
   SignContractModal,
 } from "./components/detail";
@@ -47,7 +50,6 @@ export const ContractDetail: React.FC = () => {
 
   const contractId = Number(id);
 
-  // FETCH CONTRACT DETAILS
   const {
     data: contract,
     isLoading,
@@ -58,9 +60,8 @@ export const ContractDetail: React.FC = () => {
     enabled: !isNaN(contractId),
   });
 
-  // CONFIRM / ACTIVATE CONTRACT MUTATION
   const confirmMutation = useMutation({
-    mutationFn: (id: number) => contractApi.confirmContract(id),
+    mutationFn: (targetId: number) => contractApi.confirmContract(targetId),
     onSuccess: () => {
       message.success("Kích hoạt hợp đồng thành công");
       queryClient.invalidateQueries({ queryKey: ["contract", contractId] });
@@ -71,7 +72,6 @@ export const ContractDetail: React.FC = () => {
     },
   });
 
-  // ADD CO-TENANT MUTATION
   const addCoTenantMutation = useMutation({
     mutationFn: (data: CreateCoTenantDto) => contractApi.addCoTenant(data),
     onSuccess: () => {
@@ -85,7 +85,6 @@ export const ContractDetail: React.FC = () => {
     },
   });
 
-  // SIGN CONTRACT MUTATION
   const signContractMutation = useMutation({
     mutationFn: (data: { contractId: number; tenantSignatureUrl: string }) =>
       contractApi.uploadSignature(data),
@@ -103,33 +102,35 @@ export const ContractDetail: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <Spin size="large" />
-        <Text type="secondary">Đang tải thông tin hợp đồng...</Text>
-      </div>
+      <Card>
+        <div className="flex flex-col items-center justify-center min-h-[55vh] gap-3">
+          <Spin size="large" />
+          <Text type="secondary">Đang tải thông tin hợp đồng...</Text>
+        </div>
+      </Card>
     );
   }
 
   if (error || !contract) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <Empty description="Không tìm thấy thông tin hợp đồng hoặc đã có lỗi xảy ra" />
-        <Button
-          icon={<ArrowLeftOutlined />}
-          onClick={() => navigate("/admin/contracts/list")}
-        >
-          Quay lại danh sách
-        </Button>
-      </div>
+      <Card>
+        <div className="flex flex-col items-center justify-center min-h-[55vh] gap-4">
+          <Empty description="Không tìm thấy thông tin hợp đồng hoặc đã có lỗi xảy ra" />
+          <Button
+            icon={<ArrowLeftOutlined />}
+            onClick={() => navigate("/admin/contracts/list")}
+          >
+            Quay lại danh sách
+          </Button>
+        </div>
+      </Card>
     );
   }
 
   const handleSignatureSave = async (dataUrl: string) => {
     try {
       setIsUploadingSignature(true);
-      // Convert base64 to file
       const file = base64ToFile(dataUrl, `signature_${Date.now()}.png`);
-      // Upload to server
       const res = await uploadApi.uploadSingle(file);
       setSignatureImage(res.url);
       message.success("Lưu chữ ký nháp thành công!");
@@ -157,121 +158,73 @@ export const ContractDetail: React.FC = () => {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 min-h-full">
-      <div className="max-w-7xl mx-auto printable-area">
-        {/* Navigation & Header Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 no-print">
+    <div className="contract-detail-page">
+      {/* Compact Header Card */}
+      <Card style={{ marginBottom: 16 }} className="no-print">
+        <Flex align="center" justify="space-between" wrap gap={12}>
           <div>
-            <Button
-              type="text"
-              icon={<ArrowLeftOutlined />}
-              onClick={() => navigate("/admin/contracts/list")}
-              className="text-gray-500 hover:text-indigo-600 font-medium mb-3 pl-0 flex items-center gap-1"
-            >
-              Quay lại danh sách hợp đồng
-            </Button>
-            <div className="flex flex-wrap items-center gap-3">
-              <Title
-                level={2}
-                className="!mb-0 !text-xl sm:!text-2xl !font-black text-[#0f2240] tracking-tight"
-              >
+            <Flex align="center" gap={10} wrap>
+              <Title level={4} style={{ margin: 0 }}>
+                Chi tiết hợp đồng:{" "}
                 <span className="font-mono text-indigo-600">
                   {contract.contractNumber}
                 </span>
               </Title>
               <ContractStatusTag status={contract.status} />
-            </div>
-            <Text type="secondary" className="text-sm mt-1 block">
+            </Flex>
+            <Text type="secondary" className="mt-1 block text-xs sm:text-sm">
               Tạo bởi:{" "}
-              <strong>
+              <Text strong>
                 {contract.creator?.username ||
                   contract.staff?.fullName ||
                   "Hệ thống"}
-              </strong>{" "}
-              | Ngày tạo: {formatDateTime(contract.createdAt)}
+              </Text>{" "}
+              · Ngày tạo: {formatDateTime(contract.createdAt)}
             </Text>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0 no-print">
+          <Space wrap>
             <Button
-              icon={<PrinterOutlined />}
-              size="large"
-              onClick={handlePrint}
-              className="rounded-xl font-bold text-[#0f2240] border-gray-200 hover:border-indigo-400 hover:text-indigo-600 shadow-sm"
+              icon={<ArrowLeftOutlined />}
+              onClick={() => navigate("/admin/contracts/list")}
             >
-              In Hợp Đồng
+              Danh sách hợp đồng
             </Button>
+
+            <Button icon={<PrinterOutlined />} onClick={handlePrint}>
+              In hợp đồng
+            </Button>
+
+            {contract.status === ContractStatus.PENDING &&
+              !contract.tenantSignatureUrl && (
+                <Button
+                  icon={<SafetyCertificateOutlined />}
+                  onClick={() => setIsSignModalOpen(true)}
+                >
+                  Ký tên điện tử
+                </Button>
+              )}
 
             {contract.status === ContractStatus.PENDING && (
               <Button
                 type="primary"
                 icon={<CheckCircleOutlined />}
-                size="large"
                 loading={confirmMutation.isPending}
                 onClick={() => confirmMutation.mutate(contract.id)}
-                className="rounded-xl font-bold bg-[#0f2240] hover:!bg-[#1a3a6b] border-none shadow-md shadow-indigo-100"
               >
-                Kích Hoạt Hợp Đồng
+                Kích hoạt hợp đồng
               </Button>
             )}
+          </Space>
+        </Flex>
+      </Card>
 
-            {contract.status === ContractStatus.PENDING &&
-              !contract.tenantSignatureUrl && (
-                <Button
-                  type="primary"
-                  icon={<SafetyCertificateOutlined />}
-                  size="large"
-                  onClick={() => setIsSignModalOpen(true)}
-                  className="rounded-xl font-bold bg-green-600 hover:!bg-green-700 border-none shadow-md"
-                >
-                  Ký Tên Điện Tử
-                </Button>
-              )}
-          </div>
-        </div>
-
-        {/* PRINT ONLY HEADER */}
-        <div className="print-only mb-6 hidden">
-          <div className="text-center">
-            <Title level={3} className="uppercase font-black !m-0">
-              Thông Tin Hợp Đồng Chi Tiết
-            </Title>
-            <Text type="secondary">
-              Mã hợp đồng: {contract.contractNumber} | Ngày in:{" "}
-              {dayjs().format("DD/MM/YYYY HH:mm")}
-            </Text>
-          </div>
-        </div>
-
-        {/* Tab Layout */}
-        <Tabs
-          defaultActiveKey="overview"
-          type="card"
-          className="no-print border-none custom-tabs"
-          items={[
-            {
-              key: "overview",
-              label: (
-                <span className="font-bold px-2 py-1 flex items-center gap-2">
-                  <FileTextOutlined /> Tổng quan & Thông tin
-                </span>
-              ),
-              children: <OverviewTab contract={contract} onAddCoTenant={() => setIsCoTenantModalOpen(true)} onSignContract={() => setIsSignModalOpen(true)} />,
-            },
-            {
-              key: "paper",
-              label: (
-                <span className="font-bold px-2 py-1 flex items-center gap-2">
-                  <FileTextOutlined /> Văn bản hợp đồng chính thức
-                </span>
-              ),
-              children: (
-                <ContractPaperView contract={contract} />
-              ),
-            },
-          ]}
-        />
-      </div>
+      {/* Main Workspace */}
+      <OverviewTab
+        contract={contract}
+        onAddCoTenant={() => setIsCoTenantModalOpen(true)}
+        onSignContract={() => setIsSignModalOpen(true)}
+      />
 
       {/* MODAL: ADD CO-TENANT */}
       <AddCoTenantModal
@@ -279,7 +232,9 @@ export const ContractDetail: React.FC = () => {
         onCancel={() => setIsCoTenantModalOpen(false)}
         contractId={contract.id}
         addCoTenantMutation={addCoTenantMutation}
-        onSuccess={() => queryClient.invalidateQueries({ queryKey: ["contract", contractId] })}
+        onSuccess={() =>
+          queryClient.invalidateQueries({ queryKey: ["contract", contractId] })
+        }
       />
 
       {/* MODAL: SIGN CONTRACT */}
@@ -292,7 +247,6 @@ export const ContractDetail: React.FC = () => {
         onConfirmSignature={handleConfirmSignature}
         signContractMutation={signContractMutation}
       />
-
     </div>
   );
 };

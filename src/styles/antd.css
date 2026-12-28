@@ -24,3 +24,25 @@
   overflow: hidden !important;
   min-height: 0 !important;
 }
+
+/* =========================
+   Balanced Descriptions Table
+========================= */
+
+.balanced-descriptions .ant-descriptions-view > table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.balanced-descriptions .ant-descriptions-item-label {
+  background-color: #f8fafc !important;
+  color: #64748b !important;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
+.balanced-descriptions .ant-descriptions-item-content {
+  color: #0f172a;
+  vertical-align: middle;
+  word-break: break-word;
+}

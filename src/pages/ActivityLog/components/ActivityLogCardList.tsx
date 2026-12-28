@@ -43,8 +43,8 @@ export const AuditLogCardList: React.FC<AuditLogCardListProps> = ({
           return (
             <Card
               key={log.id}
-              className="rounded-2xl shadow-sm border border-slate-100"
-              bodyStyle={{ padding: "12px 16px" }}
+              size="small"
+              styles={{ body: { padding: "12px 16px" } }}
             >
               {/* Header: STT + time */}
               <div className="flex items-center justify-between mb-2">

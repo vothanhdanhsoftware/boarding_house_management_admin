@@ -314,39 +314,33 @@ export const ContractCreate: React.FC = () => {
   };
 
   return (
-    <div className="p-2 sm:p-6 lg:p-8 min-h-full">
-      <div className="max-w-5xl mx-auto">
-        <Flex
-          align="center"
-          justify="space-between"
-          wrap
-          gap={12}
-          className="mb-4"
-        >
-          <div>
-            <Title level={4} style={{ margin: 0 }}>
-              Tạo hợp đồng
-            </Title>
-            <Text type="secondary">
-              Chọn khách thuê, phòng, dịch vụ và ký xác nhận hợp đồng
-            </Text>
-          </div>
-          <Button
-            icon={<ArrowLeftOutlined />}
-            onClick={() => navigate("/admin/contracts/list")}
-          >
-            Danh sách hợp đồng
-          </Button>
-        </Flex>
+    <div className="contract-create-page">
+      <Card style={{ marginBottom: 16 }}>
+        <Flex vertical gap={16}>
+          <Flex align="center" justify="space-between" wrap gap={12}>
+            <div>
+              <Title level={4} style={{ margin: 0 }}>
+                Tạo hợp đồng
+              </Title>
+              <Text type="secondary">
+                Chọn khách thuê, phòng, dịch vụ và ký xác nhận hợp đồng
+              </Text>
+            </div>
+            <Button
+              icon={<ArrowLeftOutlined />}
+              onClick={() => navigate("/admin/contracts/list")}
+            >
+              Danh sách hợp đồng
+            </Button>
+          </Flex>
 
-        <Card style={{ marginBottom: 16 }}>
           <Steps current={current} items={items} onChange={onChange} />
-        </Card>
+        </Flex>
+      </Card>
 
-        <Form form={form} layout="vertical" preserve>
-          <Card>{renderStep()}</Card>
-        </Form>
-      </div>
+      <Form form={form} layout="vertical" preserve>
+        <Card>{renderStep()}</Card>
+      </Form>
     </div>
   );
 };

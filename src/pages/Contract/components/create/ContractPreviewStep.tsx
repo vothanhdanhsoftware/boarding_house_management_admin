@@ -23,6 +23,7 @@ import type { Tenant } from "../../../../types/tenant";
 import type { Service } from "../../../../types/service";
 import { formatCurrency, getFullUrl } from "../../../../utils/helper";
 import { RULES, TERMINATION_RULES } from "../../../../utils/ruleContract";
+import { useLandlordInfo } from "../../../../hooks/useSystemSettings";
 
 const { Title, Text } = Typography;
 
@@ -47,12 +48,6 @@ interface Props {
   paymentDueDay?: number;
 }
 
-const DEFAULT_LANDLORD = {
-  name: import.meta.env.VITE_LANDLORD_NAME || "",
-  cccd: import.meta.env.VITE_LANDLORD_CCCD || "",
-  phone: import.meta.env.VITE_LANDLORD_PHONE || "",
-};
-
 export const ContractPreviewStep: React.FC<Props> = ({
   tenant,
   room,
@@ -72,10 +67,11 @@ export const ContractPreviewStep: React.FC<Props> = ({
   const printRef = useRef<HTMLDivElement>(null);
   const { token } = theme.useToken();
 
+  const defaultLandlord = useLandlordInfo();
   const displayLandlord = {
-    name: landlordProp?.name || DEFAULT_LANDLORD.name,
-    cccd: landlordProp?.cccd || DEFAULT_LANDLORD.cccd,
-    phone: landlordProp?.phone || DEFAULT_LANDLORD.phone,
+    name: landlordProp?.name || defaultLandlord.name,
+    cccd: landlordProp?.cccd || defaultLandlord.idNumber,
+    phone: landlordProp?.phone || defaultLandlord.phone,
   };
 
   const today = new Date();

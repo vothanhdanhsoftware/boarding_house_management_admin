@@ -1,10 +1,10 @@
 import React from "react";
-import { Card, Tag, Button, Typography } from "antd";
+import { Avatar, Button, Card, Flex, Tag, Typography, theme } from "antd";
 import { SafetyCertificateOutlined } from "@ant-design/icons";
-import { Avatar } from "antd";
-import { getFullUrl } from "../../../../utils/helper";
-import { formatDateTime } from "../../../../utils/dataFormat";
 import type { Contract } from "../../../../types/contract";
+import { formatDateTime } from "../../../../utils/dataFormat";
+import { getFullUrl } from "../../../../utils/helper";
+import { useLandlordInfo } from "../../../../hooks/useSystemSettings";
 
 const { Text } = Typography;
 
@@ -17,99 +17,100 @@ export const SignatureStatusCard: React.FC<SignatureStatusCardProps> = ({
   contract,
   onSign,
 }) => {
+  const { token } = theme.useToken();
+  const landlord = useLandlordInfo();
+  const isTenantSigned = Boolean(contract.tenantSignatureUrl);
+
   return (
     <Card
-      bordered={false}
-      className="rounded-3xl shadow-sm border border-gray-50 p-2"
       title={
-        <div className="flex items-center gap-2.5">
+        <Flex align="center" gap={10} className="py-0.5">
           <Avatar
-            size="large"
+            shape="square"
+            size={34}
             icon={<SafetyCertificateOutlined />}
-            className="bg-indigo-50 text-indigo-500"
+            style={{
+              backgroundColor: token.colorPrimaryBg,
+              color: token.colorPrimary,
+            }}
           />
-          <div>
-            <span className="font-extrabold text-[#0f2240] text-base block leading-tight">
-              Chữ ký điện tử
-            </span>
-            <span className="text-xs text-gray-400 font-medium">
-              Hiện trạng ký kết hợp đồng
-            </span>
+          <div className="leading-tight">
+            <div className="text-[15px] font-semibold">Chữ ký điện tử</div>
+            <Text type="secondary" className="text-xs font-normal">
+              Trạng thái xác nhận của hai bên
+            </Text>
           </div>
-        </div>
+        </Flex>
+      }
+      extra={
+        <Tag color={isTenantSigned ? "success" : "warning"} className="!m-0">
+          {isTenantSigned ? "Hoàn tất 2/2" : "Chờ khách ký 1/2"}
+        </Tag>
       }
     >
-      <div className="flex flex-col gap-4">
-        {/* Landlord signature */}
-        <div className="p-3 bg-gray-50/50 rounded-2xl border border-gray-100">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-              Đại diện Bên A (Cho Thuê)
-            </span>
-            <Tag color="success" className="rounded-full m-0 scale-90">
-              Đã ký
-            </Tag>
+      <Flex vertical gap={10}>
+        {/* Bên A */}
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-3">
+          <div className="min-w-0">
+            <div className="text-[11px] font-medium text-slate-400">
+              Bên A · Cho thuê
+            </div>
+            <div className="truncate text-sm font-semibold text-slate-800">
+              {landlord.name || "Chủ nhà trọ"}
+            </div>
           </div>
-          <Text strong className="text-[#0f2240] block">
-            Chủ nhà trọ
-          </Text>
-          <Text type="secondary" className="text-xs block">
-            Xác thực hệ thống tự động
-          </Text>
+          <Tag color="success" className="!m-0 shrink-0">
+            Đã xác nhận
+          </Tag>
         </div>
 
-        {/* Tenant signature */}
-        <div className="p-3 bg-gray-50/50 rounded-2xl border border-gray-100">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-              Đại diện Bên B (Thuê Nhà)
-            </span>
-            {contract.tenantSignatureUrl ? (
-              <Tag color="success" className="rounded-full m-0 scale-90">
-                Đã ký
-              </Tag>
-            ) : (
-              <Tag color="warning" className="rounded-full m-0 scale-90">
-                Chưa ký
-              </Tag>
-            )}
-          </div>
-          <Text strong className="text-[#0f2240] block">
-            {contract.tenant?.fullName}
-          </Text>
+        {/* Bên B */}
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5">
+          <Flex align="center" justify="space-between" gap={8}>
+            <div className="min-w-0">
+              <div className="text-[11px] font-medium text-slate-400">
+                Bên B · Khách thuê
+              </div>
+              <div className="truncate text-sm font-semibold text-slate-800">
+                {contract.tenant?.fullName || "Khách thuê"}
+              </div>
+            </div>
+            <Tag
+              color={isTenantSigned ? "success" : "warning"}
+              className="!m-0 shrink-0"
+            >
+              {isTenantSigned ? "Đã ký" : "Chưa ký"}
+            </Tag>
+          </Flex>
 
-          {contract.tenantSignatureUrl ? (
-            <div className="mt-3 bg-white p-2 border border-gray-100 rounded-xl text-center shadow-inner">
+          {isTenantSigned ? (
+            <div className="mt-3 rounded-lg border border-slate-200 bg-white p-2.5 text-center">
               <img
-                src={getFullUrl(contract.tenantSignatureUrl)}
+                src={getFullUrl(contract.tenantSignatureUrl!)}
                 alt="Chữ ký khách thuê"
-                className="h-16 max-h-16 mx-auto object-contain"
+                className="mx-auto h-14 max-h-14 object-contain"
               />
-              <Text type="secondary" className="text-[10px] block mt-1">
-                Ký vào lúc:{" "}
+              <Text type="secondary" className="mt-1 block text-[11px]">
+                Đã ký lúc:{" "}
                 {contract.tenantSignedAt
                   ? formatDateTime(contract.tenantSignedAt)
-                  : "Chưa ghi nhận"}
+                  : "Đã ghi nhận"}
               </Text>
             </div>
           ) : (
-            <div className="mt-3 text-center">
-              <Text type="secondary" className="text-xs italic block mb-3">
-                Khách thuê chưa ký số hợp đồng này.
-              </Text>
+            <div className="mt-3">
               <Button
-                type="dashed"
+                type="primary"
+                block
                 icon={<SafetyCertificateOutlined />}
                 onClick={onSign}
-                className="w-full rounded-xl text-xs font-bold border-green-300 text-green-700 hover:text-green-800 hover:border-green-400"
               >
-                Thực hiện ký tên ngay
+                Thực hiện ký tên điện tử
               </Button>
             </div>
           )}
         </div>
-      </div>
+      </Flex>
     </Card>
   );
 };
-

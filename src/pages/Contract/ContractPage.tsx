@@ -97,93 +97,90 @@ export const ContractPage: React.FC = () => {
   };
 
   return (
-    <div className="p-2 sm:p-6 lg:p-8 min-h-full">
-      <div className="max-w-7xl mx-auto">
-        <ContractSummary
-          summary={summary}
-          loading={summaryLoading}
-          selectedStatus={filters.status}
-          onSelectStatus={(status) => handleFiltersChange({ status })}
-        />
+    <div className="contract-page">
+      <ContractSummary
+        summary={summary}
+        loading={summaryLoading}
+        selectedStatus={filters.status}
+        onSelectStatus={(status) => handleFiltersChange({ status })}
+      />
 
-        <ContractFilter
-          filters={filters}
-          onFiltersChange={handleFiltersChange}
-          searchText={searchText}
-          onSearch={handleSearch}
-          rooms={rooms}
-          tenants={tenants}
-          showAdvancedFilters={showAdvancedFilters}
-          onToggleAdvancedFilters={() =>
-            setShowAdvancedFilters((prev) => !prev)
-          }
-          onResetFilters={handleResetFilters}
-        />
+      <ContractFilter
+        filters={filters}
+        onFiltersChange={handleFiltersChange}
+        searchText={searchText}
+        onSearch={handleSearch}
+        rooms={rooms}
+        tenants={tenants}
+        showAdvancedFilters={showAdvancedFilters}
+        onToggleAdvancedFilters={() =>
+          setShowAdvancedFilters((prev) => !prev)
+        }
+        onResetFilters={handleResetFilters}
+      />
 
-        <Card
-          className="rounded-3xl shadow-sm overflow-hidden"
-          title={
-            <div className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <Title level={4} className="!m-0">
-                Danh sách hợp đồng
-              </Title>
-              <Space wrap>
-                <Segmented<"table" | "grid">
-                  aria-label="Kiểu hiển thị danh sách hợp đồng"
-                  value={view}
-                  onChange={setSelectedView}
-                  options={[
-                    { value: "table", icon: <TableOutlined /> },
-                    { value: "grid", icon: <AppstoreOutlined /> },
-                  ]}
-                />
-                <Button
-                  type="primary"
-                  icon={<DownloadOutlined />}
-                  onClick={exportToExcel}
-                >
-                  Xuất file excel
-                </Button>
-                <Button
-                  type="primary"
-                  icon={<PlusOutlined />}
-                  onClick={() => navigate("/admin/contracts/create")}
-                >
-                  Tạo hợp đồng mới
-                </Button>
-              </Space>
-            </div>
-          }
-        >
-          {view === "table" ? (
-            <ContractTable
-              contracts={contracts}
-              loading={isLoading}
-              fixedColumns={!isMobile}
-              onConfirmContract={confirmMutation.mutate}
-            />
-          ) : (
-            <ContractGrid
-              contracts={contracts}
-              loading={isLoading}
-              onConfirmContract={confirmMutation.mutate}
-            />
-          )}
-
-          <Pagination
-            currentPage={pagination.current}
-            pageSize={pagination.pageSize}
-            total={total}
-            onChange={({ page, limit }) =>
-              setPagination((prev) => ({
-                ...prev,
-                current: page,
-                pageSize: limit,
-              }))
-            }
+      <Card
+        title={
+          <div className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <Title level={4} className="!m-0">
+              Danh sách hợp đồng
+            </Title>
+            <Space wrap>
+              <Segmented<"table" | "grid">
+                aria-label="Kiểu hiển thị danh sách hợp đồng"
+                value={view}
+                onChange={setSelectedView}
+                options={[
+                  { value: "table", icon: <TableOutlined /> },
+                  { value: "grid", icon: <AppstoreOutlined /> },
+                ]}
+              />
+              <Button
+                type="primary"
+                icon={<DownloadOutlined />}
+                onClick={exportToExcel}
+              >
+                Xuất file excel
+              </Button>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => navigate("/admin/contracts/create")}
+              >
+                Tạo hợp đồng mới
+              </Button>
+            </Space>
+          </div>
+        }
+      >
+        {view === "table" ? (
+          <ContractTable
+            contracts={contracts}
+            loading={isLoading}
+            fixedColumns={!isMobile}
+            onConfirmContract={confirmMutation.mutate}
           />
-        </Card>
-      </div>
+        ) : (
+          <ContractGrid
+            contracts={contracts}
+            loading={isLoading}
+            onConfirmContract={confirmMutation.mutate}
+          />
+        )}
+
+        <Pagination
+          currentPage={pagination.current}
+          pageSize={pagination.pageSize}
+          total={total}
+          onChange={({ page, limit }) =>
+            setPagination((prev) => ({
+              ...prev,
+              current: page,
+              pageSize: limit,
+            }))
+          }
+        />
+      </Card>
     </div>
   );
 };
